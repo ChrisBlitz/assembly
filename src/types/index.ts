@@ -78,6 +78,8 @@ export interface User {
   featuredRepos?: string[];
   /** Opt-in public builder page at /b/<handle> (migration 058). */
   publicProfile?: boolean;
+  /** Show the Verified Builder badge to other people and on the public page (default on). SQL 061. */
+  passportVisible?: boolean;
   experience: ExperienceLevel;
   pastProjects?: PastProject[];
   githubStats?: GithubStats;
@@ -162,6 +164,8 @@ export interface Project {
   publicShowcase?: boolean;
   dormantSince?: string;
   shippedAt?: string;
+  /** The founder's write-up of a shipped project (SQL 061). */
+  caseStudy?: string;
   shippedNote?: string;
   /** What the team actually built, written when shipping (migration 037). */
   shippedBuilt?: string;
@@ -210,7 +214,7 @@ export type NotificationType =
   | 'new_project' | 'milestone_done' | 'task_assigned' | 'direct_message'
   | 'sprint_started' | 'badge_earned' | 'project_shipped' | 'intro_scheduled' | 'pulse_due' | 'pulse_missed' | 'pulse_flagged' | 'pulse_blocked' | 'member_reinstated'
   | 'contribution_acknowledged' | 'contribution_disputed' | 'contribution_clarified' | 'contribution_resolved' | 'task_in_review'
-  | 'mention' | 'task_comment' | 'update_reply' | 'sprint_ended' | 'team_invite' | 'invite_accepted';
+  | 'mention' | 'task_comment' | 'update_reply' | 'sprint_ended' | 'team_invite' | 'invite_accepted' | 'moderation_action' | 'appeal_decided' | 'handover_needed' | 'project_health' | 'peer_feedback';
 
 /** System-written record of someone's work on a project. Survives leaving or project deletion. */
 export interface Contribution {

@@ -54,7 +54,12 @@ console.log('\n— server functions');
 check('S12 every SECURITY DEFINER function pins its search_path', (await su(`select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.prosecdef and not exists (select 1 from unnest(coalesce(p.proconfig,'{}')) c where c like 'search_path=%')`)).length === 0);
 check('S13 internal helpers (names starting with _) can\'t be called by anyone signed in or not', (await su(`select p.proname from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname like '\\_%' and (has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute'))`)).length === 0
   && denied(await as('bob', `select _notify_mentions($1,$2,'@alice',array[]::uuid[])`, [P, U.bob])) && denied(await as('bob', `select _badge_eligible($1,$2)`, [P, U.bob])));
-check('S14 the only definer functions signed-out visitors can call are the yes/no membership checks', (await su(`select p.proname from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.prosecdef and p.prorettype <> 'trigger'::regtype and has_function_privilege('anon', p.oid, 'execute') and p.prorettype <> 'bool'::regtype`)).length === 0);
+{ // Signed-out visitors may call the yes/no membership checks and, since proposed migration 058, exactly the two opt-in public-page
+  // functions (public_builder_profile, public_project_showcase), which return nothing unless the person or founder switched the page on.
+  const open = (await su(`select p.proname from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.prosecdef and p.prorettype <> 'trigger'::regtype and has_function_privilege('anon', p.oid, 'execute') and p.prorettype <> 'bool'::regtype`)).map((r) => r.proname);
+  const PUBLIC_PAGES = ['public_builder_profile', 'public_project_showcase'];
+  check('S14 the only definer functions signed-out visitors can call are the yes/no membership checks and the two opt-in public-page functions', open.every((n) => PUBLIC_PAGES.includes(n)), open.join(', '));
+}
 check('S15 every table has Row Level Security and no write policy is open to everyone', (await su(`select 1 from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relkind='r' and not c.relrowsecurity`)).length === 0
   && (await su(`select 1 from pg_policies where schemaname='public' and cmd in ('INSERT','UPDATE','DELETE','ALL') and (qual='true' or with_check='true')`)).length === 0);
 

@@ -23,6 +23,7 @@ export const toUser = (r: ProfileRow): User => ({
   figma: r.figma || undefined,
   featuredRepos: r.featured_repos?.length ? r.featured_repos : undefined,
   publicProfile: r.public_profile === true,
+  passportVisible: (r as { passport_visible?: boolean | null }).passport_visible !== false,
   experience: r.experience,
   githubStats: r.github_stats ?? undefined,
   pastProjects: r.past_projects.length
@@ -78,6 +79,7 @@ export const toProject = (r: ProjectRow): Project => ({
   lifecycle: r.lifecycle ?? 'active',
   isDraft: 'published_at' in r ? r.published_at == null : false,
   archivedAt: r.archived_at ?? undefined,
+  caseStudy: (r as { case_study?: string | null }).case_study ?? undefined,
   publicShowcase: r.public_showcase === true,
   dormantSince: r.dormant_since ?? undefined,
   shippedAt: r.shipped_at ?? undefined,

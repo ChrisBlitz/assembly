@@ -1,3 +1,5 @@
+import { TimelineStrip } from '@/components/roadmap/TimelineStrip';
+import { CopilotTasks } from '@/components/workspace/CopilotTasks';
 import { AlertTriangle, ArrowDown, ArrowUp, Check, Pencil, Plus } from 'lucide-react-native';
 import { useState } from 'react';
 import { View } from 'react-native';
@@ -67,6 +69,8 @@ export function RoadmapBoard({ project, tasks, users, ctx, onChanged }: { projec
         {health.milestonesDone} of {health.milestones} milestones · {health.tasksDone} of {health.tasks} tasks done{health.overdueTasks ? ` · ${health.overdueTasks} overdue` : ''}{health.blockedTasks ? ` · ${health.blockedTasks} blocked` : ''}{health.lateMilestones ? ` · ${health.lateMilestones} milestone${health.lateMilestones === 1 ? '' : 's'} past deadline` : ''}
       </Text>
 
+      <TimelineStrip project={project} />
+
       {ms.length === 0 ? <View className="rounded-[18px] border border-dashed border-line p-5"><Text variant="meta" className="text-[13.5px] leading-[19px]">{project.sprintStartedAt ? 'No milestones yet.' : 'No roadmap yet. If you don’t add one, a plain four-step roadmap is created when you start Sprint 1.'}</Text></View> : null}
 
       {ms.map((m, i) => {
@@ -103,6 +107,7 @@ export function RoadmapBoard({ project, tasks, users, ctx, onChanged }: { projec
             {p.blocked || p.overdue ? <View className="flex-row items-center gap-1.5"><AlertTriangle size={13} color={pick('#B45309', '#E8A040')} /><Text variant="caption" className="text-[12px] text-idea">Needs attention</Text></View> : null}
             {mine.map(taskRow)}
             {isOwner ? <PressableScale onPress={() => setTaskTarget({ kind: 'new', milestoneId: m.id })} hitSlop={8} haptic={false} accessibilityLabel={`Add a task to ${m.title}`}><View className="mt-1 flex-row items-center gap-2"><Plus size={15} color={colors.ink} /><Text variant="strong" className="text-[13.5px] text-ink">Add a task</Text></View></PressableScale> : null}
+            {isOwner ? <CopilotTasks projectId={project.id} milestoneId={m.id} onChanged={onChanged} /> : null}
           </View>
         );
       })}

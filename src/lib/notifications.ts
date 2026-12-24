@@ -115,6 +115,16 @@ export function describe(n: AppNotification, { users, projects, applications }: 
       return { title: `${actor} has gone quiet on ${pName}`, body: 'They missed two check-ins in a row. Reinstate them or re-open their role.', href: n.projectId ? `/workspace/${n.projectId}` : undefined };
     case 'team_invite':
       return { title: `${actor} invited you to join ${pName}`, body: n.detail ? `As ${n.detail}. Accept or decline within 7 days.` : 'Accept or decline within 7 days.', href: '/invites' };
+    case 'moderation_action':
+      return { title: n.projectId ? `A decision was made about ${pName}` : 'A decision was made about your account', body: 'Read the reason, and appeal if you think it is wrong.', href: '/moderation' };
+    case 'appeal_decided':
+      return { title: 'Your appeal has an answer', body: 'Open it to read the answer.', href: '/moderation' };
+    case 'handover_needed':
+      return { title: `${pName} has gone quiet`, body: 'The founder has not been active for three weeks. Talk to them, or ask to take it over from the project page if it goes dormant.', href: n.projectId ? `/project/${n.projectId}` : undefined };
+    case 'project_health':
+      return { title: `Something needs attention on ${pName}`, body: 'A milestone or task is overdue, or a blocker has waited for two days. It is on the board.', href: n.projectId ? `/workspace/${n.projectId}?view=roadmap` : undefined };
+    case 'peer_feedback':
+      return { title: `A teammate left you feedback on ${pName}`, body: 'It is private to you, and it does not show who wrote it.', href: '/profile' };
     case 'invite_accepted':
       return { title: `${actor} accepted your invitation`, body: `They joined ${pName}${n.detail ? ` as ${n.detail}` : ''}.`, href: n.projectId ? `/workspace/${n.projectId}` : undefined };
     case 'task_in_review':

@@ -246,6 +246,7 @@ export async function updateProfile(patch: Partial<User>): Promise<void> {
   if ('communication' in patch) row.communication = patch.communication ?? '';
   if ('figma' in patch) row.figma = patch.figma?.trim() || null;
   if (patch.publicProfile !== undefined) row.public_profile = patch.publicProfile;
+  if (patch.passportVisible !== undefined) row.passport_visible = patch.passportVisible;
   if (patch.featuredRepos !== undefined) row.featured_repos = patch.featuredRepos.slice(0, 3);
   const { error } = await supabase.from('profiles').update(row).eq('id', id);
   if (error && isHandleTakenError(error)) throw new Error('That handle is already taken. Try another.');

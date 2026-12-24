@@ -1,6 +1,6 @@
 import { useDialogLabel } from '@/lib/dialogLabel';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { Check, ChevronLeft, Code, Cpu, Gamepad2, GraduationCap, Globe, HeartPulse, Layers, Leaf, MapPin, MessageCircle, Plus, Rocket, Wallet, Wrench, X } from 'lucide-react-native';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, ScrollView, Switch, TextInput, View } from 'react-native';
@@ -34,6 +34,8 @@ import { WEB_EXTRA } from '@/theme/webTokens';
 import type { Category, ExperienceLevel, Stage } from '@/types';
 import { CATEGORIES } from '@/lib/categories';
 import { askForPush } from '@/lib/push';
+import { CopilotPanel } from '@/components/CopilotPanel';
+import { planToForm, type Plan } from '@/lib/copilot';
 import { blueprintErrors, httpsLink, LIMITS, SPRINT_MAX_DAYS, SPRINT_MIN_DAYS, sprintEnd, wordCount } from '@/lib/blueprint';
 import { RoadmapEditor } from '@/components/roadmap/RoadmapEditor';
 import { roadmapErrors, spreadWeeks, suggestRoadmap, weeksLabel, type MilestoneDraft, type SoftwareKind } from '@/lib/roadmapPlan';
@@ -132,6 +134,9 @@ export default function Create() {
   // Local draft: kept on this device only, per signed-in user.
   const dKey = studioDraftKey(me.id);
   const [hydrated, setHydrated] = useState(false);
+  // Create Project first offers "Create with Copilot" or "Start from scratch" (this form). ?manual=1 opens the form directly.
+  const { manual } = useLocalSearchParams<{ manual?: string }>();
+  const [chosen, setChosen] = useState(manual === '1');
   const [savedAt, setSavedAt] = useState<number | null>(null);
   const [restoredAt, setRestoredAt] = useState<number | null>(null);
   const [saveFailed, setSaveFailed] = useState(false);
@@ -308,6 +313,30 @@ export default function Create() {
     }
   };
 
+  const lastFill = useRef<{ description: string; mvpIn: string; mvpOut: string } | null>(null);
+  // The Copilot's plan fills the vision and the roadmap. Roles are added only if the founder has none yet.
+  const applyPlan = (plan: Plan) => {
+    const f = planToForm(plan);
+    setDescription(f.description); setMvpIn(f.mvpIn); setMvpOut(f.mvpOut);
+    setRoadmapWeeks(f.roadmapWeeks); setDrafts(f.drafts); setRoadmapTouched(true); setErrors({});
+    lastFill.current = { description: f.description, mvpIn: f.mvpIn, mvpOut: f.mvpOut };
+    if (roles.length === 0 && f.roles.length) {
+      const picked = f.roles.slice(0, LIMITS.roles);
+      setRoles(picked.map((r) => r.title));
+      setRoleInfo(Object.fromEntries(picked.map((r) => [r.title, { hours: r.hours, description: r.description, skills: r.skills }])));
+    }
+    success(); toast.show({ title: 'Plan added', message: 'Check the problem, scope and milestones, then continue.' });
+  };
+  const choosePlan = (plan: Plan) => {
+    // Generating again over the Copilot's own unedited text needs no question; replacing what the founder wrote does.
+    const untouched = lastFill.current && lastFill.current.description === description && lastFill.current.mvpIn === mvpIn && lastFill.current.mvpOut === mvpOut;
+    const hasText = !untouched && (description.trim() || mvpIn.trim() || mvpOut.trim());
+    if (!hasText) { applyPlan(plan); return; }
+    Alert.alert('Replace what you have written?', 'The Copilot’s plan replaces the problem, scope, timeline and milestones you wrote. Roles you added stay.', [
+      { text: 'Keep mine', style: 'cancel' }, { text: 'Replace with the plan', onPress: () => applyPlan(plan) },
+    ]);
+  };
+
   const reset = () => {
     setRoleInfo({}); setSelectedRole(null); setCoverUri(null); setStep(0); setMaxStep(0); setVisionTab(0); setFromReview(false); setTitle(''); setCategory(null); setPitch(''); setMvpIn(''); setMvpOut(''); setSprintDays(SPRINT_MAX_DAYS); setRoadmapWeeks(8);
     setDrafts([]); setRoadmapTouched(false); setKind(undefined); setLinks({ github: '', figma: '', discord: '' }); setDescription(''); setStage('idea'); setRoles([]); setTpl(null); setTech([]); setTechInput('');
@@ -444,6 +473,8 @@ export default function Create() {
       </View>
       {visionTab === 0 ? (
         <View style={{ gap: roomy ? 34 : 28 }}>
+      <CopilotPanel roomy={roomy} onPlan={choosePlan}
+        ctx={{ name: title.trim(), pitch: pitch.trim(), category: category ?? '', description: description.trim(), tech, weeks: roadmapWeeks, hoursPerWeek: projHours, skills: me.skills ?? [] }} />
       <Field label="The problem and your solution *" big multiline value={description} onChangeText={(v) => { setDescription(v); setErrors({}); }} help="What problem are you solving, and how will you solve it?" maxLength={2400} error={errors.problem} hint={`${wordCount(description)} of ${LIMITS.problemWords} words`} />
       <View style={{ flexDirection: roomy ? 'row' : 'column', gap: 20 }}>
         <View style={{ flex: 1 }}><Field label="In V1 *" big multiline value={mvpIn} onChangeText={(v) => { setMvpIn(v); setErrors({}); }} help="The features the first version must have." maxLength={LIMITS.scope} error={errors.mvpIn} /></View>
@@ -659,6 +690,8 @@ export default function Create() {
   );
   const width = step === 1 ? (visionTab === 1 ? 900 : 760) : step === 2 ? 900 : 1040;
 
+  if (!chosen && hydrated && !restoredAt && step === 0) return <CreateChooser roomy={roomy} onScratch={() => setChosen(true)} />;
+
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} className="flex-1 bg-bg">
       {roomy ? (
@@ -744,5 +777,32 @@ function Review({ label, to, sub, edit, children, roomy, last }: { label: string
       <View style={{ flex: 1, minWidth: 0, gap: 10 }}>{children}</View>
       {roomy ? <PressableScale onPress={() => edit(to, sub)} hitSlop={10} haptic={false} accessibilityLabel={`Edit ${label}`}><Text variant="strong" style={{ color: colors.accentInk, fontSize: 14, textDecorationLine: 'underline' }}>Edit</Text></PressableScale> : null}
     </View>
+  );
+}
+
+/** The first thing Create Project shows: build it with the Copilot (recommended), or the manual form. */
+function CreateChooser({ roomy, onScratch }: { roomy: boolean; onScratch: () => void }) {
+  const insets = useSafeAreaInsets();
+  const card = (title: string, body: string, cta: string, onPress: () => void, primary?: boolean) => (
+    <PressableScale onPress={onPress} to={0.99} haptic={false} accessibilityLabel={`${title}. ${body}`} style={{ flex: 1, minWidth: 260 }}>
+      <View style={{ flex: 1, borderWidth: primary ? 2 : 1, borderColor: primary ? colors.ink : colors.line, borderRadius: 20, backgroundColor: colors.surface, padding: roomy ? 28 : 20, gap: 10 }}>
+        {primary ? <Text variant="label" style={{ color: colors.ink }}>Recommended</Text> : null}
+        <Text variant="title" style={{ fontSize: roomy ? 22 : 19 }}>{title}</Text>
+        <Text variant="body" style={{ fontSize: 14.5, lineHeight: 21 }}>{body}</Text>
+        <View style={{ marginTop: 'auto', paddingTop: 8, flexDirection: 'row' }}><Button label={cta} variant={primary ? 'primary' : 'secondary'} onPress={onPress} /></View>
+      </View>
+    </PressableScale>
+  );
+  return (
+    <ScrollView className="flex-1 bg-bg" contentContainerStyle={{ padding: roomy ? 48 : 20, paddingTop: roomy ? 56 : insets.top + 24, gap: 24, maxWidth: 1000, width: '100%', alignSelf: 'center' }}>
+      <View style={{ gap: 6 }}>
+        <Text variant="hero" accessibilityRole="header" style={{ fontSize: roomy ? 34 : 26 }}>Create a project</Text>
+        <Text variant="body" style={{ fontSize: 15 }}>Turn an idea into a project people can understand, join and build with you.</Text>
+      </View>
+      <View style={{ flexDirection: roomy ? 'row' : 'column', gap: 16, alignItems: 'stretch' }}>
+        {card('Create with Copilot', 'Tell Copilot your idea in a short conversation. It writes the pitch, the problem and solution, what V1 includes, the people you need and your first sprint, and you edit everything before it goes live.', 'Create with Copilot', () => router.push('/create-copilot' as never), true)}
+        {card('Start from scratch', 'Fill in the project form yourself, step by step. AI is optional there: you can ignore it completely.', 'Start from scratch', onScratch)}
+      </View>
+    </ScrollView>
   );
 }

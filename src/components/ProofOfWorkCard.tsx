@@ -15,7 +15,7 @@ export function ProofOfWorkCard({ user }: { user: User }) {
   const { contributions } = useTrust();
   const { badges } = useBadges();
   const p = proofOfWork(user.id, contributions);
-  const earned = badgesOf(user.id, badges).length;
+  const earned = user.passportVisible === false ? 0 : badgesOf(user.id, badges).length; // hidden on purpose by the owner of the badge
   const gh = githubUsername(user.github);
   const fg = figmaLink(user.figma);
   const Stat = ({ value, label }: { value: string; label: string }) => (

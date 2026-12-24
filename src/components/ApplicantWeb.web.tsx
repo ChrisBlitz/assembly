@@ -20,6 +20,8 @@ import { compatibility } from '@/lib/teamCompat';
 import { useStore } from '@/lib/store';
 import { badgesOf, useBadges } from '@/lib/badges';
 import { ShieldCheck } from 'lucide-react-native';
+import { ShortlistSheet } from '@/components/ShortlistSheet';
+import { evidenceLabel, useSkillEvidence } from '@/lib/notes';
 import { colors } from '@/theme';
 import { WEB_EXTRA } from '@/theme/webTokens';
 import type { Application } from '@/types';
@@ -47,7 +49,7 @@ export function ApplicantWeb({ id }: { id: string }) {
 
   const { badges } = useBadges();
   if (!app || !applicant || !project) return null;
-  const verifiedBuilder = badgesOf(applicant.id, badges).length > 0;
+  const verifiedBuilder = applicant.passportVisible !== false && badgesOf(applicant.id, badges).length > 0;
   const mine = project.ownerId === me.id;
   const role = project.roles.find((r) => r.id === app.roleId);
   const active = tab ?? tabOf(app);
@@ -72,6 +74,8 @@ export function ApplicantWeb({ id }: { id: string }) {
   const advance = () => (next ? router.replace(`/applicant/${next}`) : router.back());
   const ghUser = githubUsername(applicant.github);
   const status = answerLabel(app);
+  const [saveOpen, setSaveOpen] = useState(false);
+  const evidence = useSkillEvidence(applicant.id);
 
   return (
     <View style={{ flex: 1, flexDirection: 'row', backgroundColor: colors.bg }}>
@@ -130,12 +134,14 @@ export function ApplicantWeb({ id }: { id: string }) {
           </View>
           {mine && app.status === 'pending' ? (
             <View style={{ flexDirection: 'row', gap: 8, flexShrink: 0 }}>
+              <Btn onPress={() => setSaveOpen(true)}>Save builder</Btn>
               <Btn onPress={() => router.push(`/chat/${applicant.id}`)}>Message</Btn>
               <Btn danger onPress={async () => { if (await declineApplication(ctx)) advance(); }}>Reject</Btn>
               <Btn kind="primary" onPress={async () => { if (await acceptApplication(ctx)) advance(); }}>Accept</Btn>
             </View>
-          ) : <Btn onPress={() => router.push(`/chat/${applicant.id}`)}>Message</Btn>}
+          ) : <View style={{ flexDirection: 'row', gap: 8, flexShrink: 0 }}><Btn onPress={() => setSaveOpen(true)}>Save builder</Btn><Btn onPress={() => router.push(`/chat/${applicant.id}`)}>Message</Btn></View>}
         </View>
+        <ShortlistSheet visible={saveOpen} onClose={() => setSaveOpen(false)} builderId={applicant.id} builderName={applicant.name.split(' ')[0]} />
 
         {mine && app.status === 'pending' ? <ApplicantPipeline app={app} applicant={applicant} project={project} /> : null}
 
@@ -165,6 +171,13 @@ export function ApplicantWeb({ id }: { id: string }) {
               <View key={l} style={{ flexGrow: 1, flexBasis: 118, minWidth: 108, backgroundColor: WEB_EXTRA.sunken, borderRadius: 10, padding: 14, gap: 4 }}><Tx s={n.length > 4 ? 17 : 22} w={600}>{n}</Tx><Tx s={12} tone="ink2">{l}</Tx></View>
             ))}
           </View>
+          {(evidence.data ?? []).length ? (
+            <View accessibilityLabel="Skills used on Assembly projects" style={{ gap: 6 }}>
+              <Tx s={13} w={600}>Skills used on Assembly projects</Tx>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>{evidence.data!.slice(0, 8).map((e) => <Chip key={e.skill} tone="default">{evidenceLabel(e)}</Chip>)}</View>
+              <Tx s={12} tone="ink3">Counts of projects on Assembly that used the skill. It shows where it was used, not how good they are.</Tx>
+            </View>
+          ) : null}
           <ProofOfWorkCard user={applicant} />
           <ContributionsList userId={applicant.id} limit={3} />
         </Card>
@@ -172,7 +185,21 @@ export function ApplicantWeb({ id }: { id: string }) {
         <Card pad={20} style={{ gap: 10 }}>
           <Tx s={14} w={600}>Team fit</Tx>
           <Tx s={14} tone="ink2">{compat.complements.length ? `${applicant.name.split(' ')[0]} brings ${compat.complements.join(', ')}, which ${project.name} doesn’t have yet.` : compat.reasons[0] ?? 'No obvious gaps filled; the fit is in the role itself.'}</Tx>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>{wanted.map((s) => <Chip key={s} tone={have.has(s.toLowerCase()) ? 'or' : 'default'}>{s}</Chip>)}</View>
+          {wanted.length ? (
+            <View accessibilityLabel="Skills compared with what the seat needs" style={{ gap: 8 }}>
+              <Tx s={13} w={600}>{`${wanted.filter((s) => have.has(s.toLowerCase())).length} of ${wanted.length} ${role?.skills.length ? 'required' : 'project'} skills matched`}</Tx>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
+                <Tx s={12} tone="ink3" style={{ width: 62 }}>Has</Tx>
+                {wanted.filter((s) => have.has(s.toLowerCase())).map((s) => <Chip key={s} tone="shp">{s}</Chip>)}
+                {wanted.every((s) => !have.has(s.toLowerCase())) ? <Tx s={13} tone="ink3">None of them yet</Tx> : null}
+              </View>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
+                <Tx s={12} tone="ink3" style={{ width: 62 }}>Missing</Tx>
+                {wanted.filter((s) => !have.has(s.toLowerCase())).map((s) => <Chip key={s} tone="idea">{s}</Chip>)}
+                {wanted.every((s) => have.has(s.toLowerCase())) ? <Tx s={13} tone="ink3">Nothing missing</Tx> : null}
+              </View>
+            </View>
+          ) : null}
           {compat.caution ? <Tx s={13} tone="ink3">{compat.caution}</Tx> : null}
         </Card>
 

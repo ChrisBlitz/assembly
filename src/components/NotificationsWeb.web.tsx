@@ -1,5 +1,7 @@
 import { Check, ChevronRight, Clock, Layers, MessageSquare, ShieldCheck, AtSign, Bell } from 'lucide-react-native';
+import { Fragment } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
+import { QuickDecision } from '@/components/QuickDecision';
 import type { NotificationsWebProps } from '@/components/NotificationsWeb';
 import { Btn, Card, Chip, Meta, Tx, Up } from '@/components/web/ui';
 import { shortAgo } from '@/lib/format';
@@ -37,7 +39,8 @@ export function NotificationsWeb({ items, unread, filter, setFilter, onMarkAll, 
               {items.map((n, i) => {
                 const d = describeFor(n); const kind = kindOf(n); const Icon = ICON[kind] ?? Bell; const isNew = !n.readAt;
                 return (
-                  <Pressable key={n.id} onPress={() => onOpen(n, d.href)} accessibilityRole="link" accessibilityLabel={d.title}
+                  <Fragment key={n.id}>
+                  <Pressable onPress={() => onOpen(n, d.href)} accessibilityRole="link" accessibilityLabel={d.title}
                     style={(st) => ({ flexDirection: 'row', gap: 12, padding: 16, borderTopWidth: i ? 1 : 0, borderTopColor: colors.line, backgroundColor: (st as { hovered?: boolean }).hovered ? pick('#FCFBF8', '#232220') : isNew ? pick('#FDFCF9', '#201F1D') : 'transparent' })}>
                     <View style={{ width: 32, height: 32, borderRadius: 8, backgroundColor: WEB_EXTRA.sunken, alignItems: 'center', justifyContent: 'center' }}><Icon size={15} color={colors.mute} /></View>
                     <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
@@ -47,6 +50,8 @@ export function NotificationsWeb({ items, unread, filter, setFilter, onMarkAll, 
                     </View>
                     <View style={{ alignItems: 'flex-end', gap: 6 }}><Meta>{shortAgo(n.createdAt)} ago</Meta>{isNew ? <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: colors.ink }} /> : null}</View>
                   </Pressable>
+                  <QuickDecision n={n} />
+                  </Fragment>
                 );
               })}
             </Card>

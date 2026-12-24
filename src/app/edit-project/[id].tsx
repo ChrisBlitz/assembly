@@ -122,7 +122,7 @@ export default function EditProject() {
         contentContainerStyle={[{ paddingHorizontal: 20, paddingBottom: 120 }, body]}>
         {errorCount > 0 && <View className="mb-2"><InlineBanner message={`Fix ${errorCount} thing${errorCount === 1 ? '' : 's'} before saving.`} /></View>}
 
-        <Section title="Basics"><BasicsSection draft={draft} patch={patch} errors={errors} /></Section>
+        <Section title="Basics"><BasicsSection draft={draft} patch={patch} errors={errors} projectId={project.id} /></Section>
         <Section title="Stack & stage"><StackSection draft={draft} patch={patch} errors={errors} /></Section>
         <Section title="Team & milestones"><TeamSection draft={draft} patch={patch} errors={errors} allowDone /></Section>
         <Section title="Links"><LinksSection draft={draft} patch={patch} errors={errors} /></Section>

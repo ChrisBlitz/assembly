@@ -41,6 +41,11 @@ export async function caller(req: Request): Promise<{ id: string } | null> {
   return data.user ? { id: data.user.id } : null;
 }
 
+/** A database client that acts AS the caller: every read goes through Row Level Security, exactly as in the app. */
+export function asCaller(req: Request): SupabaseClient {
+  return createClient(URL_, ANON, { global: { headers: { Authorization: req.headers.get('Authorization') ?? '' } }, auth: { persistSession: false } });
+}
+
 /** True when the request carries the service-role key. */
 export const isService = (req: Request) => (req.headers.get('Authorization') ?? '') === `Bearer ${SERVICE}`;
 

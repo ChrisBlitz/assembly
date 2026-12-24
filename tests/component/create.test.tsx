@@ -12,6 +12,8 @@ const KEY = studioDraftKey('me');
 
 beforeEach(async () => {
   jest.clearAllMocks();
+  // These tests are about the manual form, which the chooser opens with ?manual=1 ("Start from scratch").
+  jest.spyOn(require('expo-router'), 'useLocalSearchParams').mockReturnValue({ manual: '1' });
   await AsyncStorage.clear();
   store().me = { id: 'me', name: 'Sam Lee', skills: [], interests: [], weeklyHours: 8, experience: 'Intermediate', languages: ['English'], country: 'India', hue: 100, onboarded: true };
   action('createProject').mockResolvedValue({ id: 'new1', name: 'Doc Bot', roleCount: 3, milestoneCount: 5 });
@@ -297,5 +299,25 @@ describe('drafts kept on this device', () => {
     await waitFor(async () => expect(await stored()).not.toBeNull(), { timeout: 3000 });   // saved while unpublished
     await fireEvent.press(screen.getByText(/^Launch /)); await waitFor(() => expect(screen.getByText('Doc Bot is live')).toBeTruthy());
     await waitFor(async () => expect(await AsyncStorage.getItem(KEY)).toBeNull()); await new Promise((r) => setTimeout(r, 800)); expect(await AsyncStorage.getItem(KEY)).toBeNull();   // and not written back
+  });
+});
+
+describe('Create Project first offers Copilot or the manual form', () => {
+  test('without ?manual=1 it shows both choices; "Start from scratch" opens the form, "Create with Copilot" opens the guided page', async () => {
+    (require('expo-router').useLocalSearchParams as jest.Mock).mockReturnValue({});
+    await render(<Create />);
+    await waitFor(() => expect(screen.getByText('Create a project')).toBeTruthy());
+    expect(screen.getByText('Recommended')).toBeTruthy();
+    await fireEvent.press(screen.getAllByText('Create with Copilot').slice(-1)[0]);
+    expect(require('expo-router').router.push).toHaveBeenCalledWith('/create-copilot');
+    await fireEvent.press(screen.getAllByText('Start from scratch').slice(-1)[0]);
+    await waitFor(() => expect(screen.getByLabelText('Project name, required')).toBeTruthy());
+  });
+  test('an unfinished manual draft skips the choice and goes straight back to the form', async () => {
+    (require('expo-router').useLocalSearchParams as jest.Mock).mockReturnValue({});
+    await AsyncStorage.setItem(KEY, JSON.stringify({ v: STUDIO_DRAFT_VERSION, at: Date.now(), step: 0, maxStep: 0, title: 'Half done', pitch: '', category: null, description: '', mvpIn: '', mvpOut: '', sprintDays: 14, links: { github: '', figma: '', discord: '' }, stage: 'idea', roles: [], roleInfo: {}, collab: { isRemote: true, acceptsInternational: true, communication: '', languages: ['English'], country: null }, roadmapWeeks: 8, drafts: [], roadmapTouched: false, tech: [], projHours: 8, level: 'Any', templateId: null }));
+    await render(<Create />);
+    await waitFor(() => expect(screen.getByDisplayValue('Half done')).toBeTruthy());
+    expect(screen.queryByText('Recommended')).toBeNull();
   });
 });

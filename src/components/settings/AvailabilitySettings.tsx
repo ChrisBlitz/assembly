@@ -10,7 +10,7 @@ import { Text } from '@/components/ui/Text';
 import { absenceLabel, isoDate, useAbsenceActions, useCollabHours, usePlannedAbsences } from '@/lib/availability';
 import { friendlyMessage } from '@/lib/errors';
 import { success, warn } from '@/lib/haptics';
-import { PUSH_GROUPS, useNotifPrefs } from '@/lib/notifPrefs';
+import { PUSH_GROUPS, useEmailPref, useNotifPrefs } from '@/lib/notifPrefs';
 import { toast } from '@/lib/toast';
 import { colors } from '@/theme';
 
@@ -21,6 +21,7 @@ const fmt = (h: number) => `${String(h % 24).padStart(2, '0')}:00`;
 /** Push notifications by kind. In-app notifications always arrive; this only decides which ones also buzz your phone. */
 export function NotificationSettings() {
   const { muted, setMuted, error } = useNotifPrefs();
+  const email = useEmailPref();
   return (
     <View className="gap-2">
       <View className="overflow-hidden rounded-2xl border border-line bg-surface">
@@ -31,6 +32,13 @@ export function NotificationSettings() {
               trackColor={{ true: colors.ink, false: WEB_EXTRA.borderStrong }} thumbColor={colors.surface} />
           </View>
         ))}
+        {email.available ? (
+          <View className="flex-row items-center gap-3 border-t border-hairline px-4 py-3">
+            <View className="flex-1"><Text variant="strong" className="text-[14.5px]">Email me when something needs me</Text><Text variant="caption" className="text-[12.5px]">Applications, invitations, task reviews and decisions about your account. Never your messages. Off until you switch it on.</Text></View>
+            <Switch accessibilityLabel="Email me when something needs me" value={email.on} onValueChange={(on) => email.set(on).catch((e) => { warn(); Alert.alert('Couldn’t save', friendlyMessage(e)); })}
+              trackColor={{ true: colors.ink, false: WEB_EXTRA.borderStrong }} thumbColor={colors.surface} />
+          </View>
+        ) : null}
       </View>
       <Text variant="caption" className="text-[12px]">{error ? 'Notification preferences aren’t switched on yet.' : 'Everything still shows in your Inbox. Push needs the phone app.'}</Text>
     </View>

@@ -1,9 +1,10 @@
 import { router, useGlobalSearchParams, usePathname, type Href } from 'expo-router';
-import { Bell, Bookmark, Compass, Eye, FileText, Home, Inbox, Layers, LayoutGrid, MapPin, MessageSquare, Pencil, Plus, Rocket, Search, ShieldCheck, SlidersHorizontal, Target, Users } from 'lucide-react-native';
+import { Bell, BookOpen, Bookmark, Flag, Compass, Eye, FileText, Home, Inbox, Layers, LayoutGrid, MapPin, MessageSquare, Pencil, Plus, Rocket, Search, ShieldCheck, SlidersHorizontal, Target, Users } from 'lucide-react-native';
 import { createContext, useContext, useEffect, useState, type ComponentType, type ReactNode } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { BrandMark } from '@/components/BrandMark';
 import { Avatar } from '@/components/ui/Avatar';
+import { FeedbackSheet } from '@/components/FeedbackSheet';
 import { Tip } from '@/components/web/Tip';
 import { Tx } from '@/components/web/ui';
 import { projectHealth } from '@/lib/health';
@@ -86,6 +87,7 @@ export function IconRail() {
   const appliedIds = new Set(applications.filter((a) => a.applicantId === me.id && a.status === 'pending').map((a) => a.projectId));
   const pendingProjects = projects.filter((p) => appliedIds.has(p.id) && !mine.some((m) => m.id === p.id)).slice(0, 3);
   const here = projectIdOf(pathname);
+  const [reporting, setReporting] = useState(false);
   useEffect(() => {
     if (document.getElementById('asm-rail-css')) return;
     const el = document.createElement('style'); el.id = 'asm-rail-css';
@@ -115,6 +117,8 @@ export function IconRail() {
 
       </ScrollView>
       <View style={{ gap: 10, alignItems: 'center' }}>
+        <RailButton label="Report a problem" Icon={Flag} onPress={() => setReporting(true)} />
+        <FeedbackSheet visible={reporting} onClose={() => setReporting(false)} />
         <RailButton label="Settings" Icon={SlidersHorizontal} active={pathname === '/edit-profile' || pathname === '/github-sync'} onPress={() => go('/edit-profile')} />
         <Tip label="Your profile"><Pressable {...({ dataSet: { asm: 'rail' }, 'aria-current': pathname === '/profile' ? 'page' : undefined } as object)} onPress={() => go('/profile')} accessibilityRole="link" accessibilityLabel={`Your profile, ${me.name}`}
           style={{ padding: 2, borderWidth: 2, borderColor: pathname === '/profile' ? colors.ink : 'transparent', borderRadius: 22 }}>
@@ -153,6 +157,7 @@ function DiscoverNav() {
       <SubItem label="All projects" Icon={Layers} count={projects.length} active={pathname === '/discover' && scope === 'all'} onPress={() => router.navigate('/discover?scope=all' as Href)} />
       <SubItem label="Saved" Icon={Bookmark} count={saved.length} active={pathname === '/library' && tab !== 'recent'} onPress={() => router.navigate('/library?tab=saved' as Href)} />
       <SubItem label="Recently viewed" Icon={Eye} active={pathname === '/library' && tab === 'recent'} onPress={() => router.navigate('/library?tab=recent' as Href)} />
+      <SubItem label="Saved builders" Icon={Users} active={pathname === '/shortlists'} onPress={() => router.navigate('/shortlists' as Href)} />
       <SubItem label="Demo Day" Icon={Rocket} active={pathname === '/shipped'} onPress={() => router.navigate('/shipped')} />
       {myProject ? <SubItem label="Builders for my project" Icon={Users} onPress={() => router.navigate(`/project/${myProject.id}` as Href)} /> : null}
     </>
@@ -196,6 +201,7 @@ function ProjectNav({ id }: { id: string }) {
           <SubItem label="Board" Icon={LayoutGrid} active={inWorkspace && view === 'board'} onPress={() => router.navigate(`/workspace/${id}?view=board` as Href)} />
           <SubItem label="Roadmap" Icon={MapPin} active={inWorkspace && view === 'roadmap'} onPress={() => router.navigate(`/workspace/${id}?view=roadmap` as Href)} />
           <SubItem label="Team" Icon={Users} count={project.team.length} active={inWorkspace && view === 'team'} onPress={() => router.navigate(`/workspace/${id}?view=team` as Href)} />
+          <SubItem label="Notes" Icon={BookOpen} active={inWorkspace && view === 'notes'} onPress={() => router.navigate(`/workspace/${id}?view=notes` as Href)} />
           <SubItem label="Discussion" Icon={MessageSquare} active={inWorkspace && tab === 'discussion'} onPress={() => router.navigate(`/workspace/${id}?tab=discussion` as Href)} />
           <SubItem label="Contributions" Icon={ShieldCheck} active={inWorkspace && view === 'contributions'} onPress={() => router.navigate(`/workspace/${id}?view=contributions` as Href)} />
         </>
@@ -246,7 +252,7 @@ export function TopBar() {
   else if (p === '/shipped') parts.push('Discover', 'Demo Day');
   else if (p.startsWith('/project/')) parts.push(...(theirs ? ['Discover'] : []), name ?? 'Project');
   else if (p.startsWith('/apply/')) parts.push(...(theirs ? ['Discover'] : []), name ?? 'Project', 'Apply');
-  else if (p.startsWith('/workspace/')) parts.push(name ?? 'Project', view === 'board' ? 'Board' : view === 'roadmap' ? 'Roadmap' : view === 'team' ? 'Team' : view === 'contributions' ? 'Contributions' : tab === 'discussion' ? 'Discussion' : 'Overview');
+  else if (p.startsWith('/workspace/')) parts.push(name ?? 'Project', view === 'board' ? 'Board' : view === 'roadmap' ? 'Roadmap' : view === 'team' ? 'Team' : view === 'notes' ? 'Notes' : view === 'contributions' ? 'Contributions' : tab === 'discussion' ? 'Discussion' : 'Overview');
   else if (p.startsWith('/edit-project/')) parts.push(name ?? 'Project', 'Edit');
   else if (p.startsWith('/showcase/')) parts.push(name ?? 'Project', 'Showcase');
   else if (p === '/requests') parts.push('Applications');

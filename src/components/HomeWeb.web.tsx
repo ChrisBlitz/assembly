@@ -1,3 +1,4 @@
+import { ThisWeek } from '@/components/ThisWeek';
 import { router } from 'expo-router';
 import { Check, ChevronRight, Plus } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
@@ -213,6 +214,7 @@ export function HomeDesktop({ current, seats, seatTotal, mine }: { me: User; cur
     <View style={{ width: '100%', maxWidth: 1480, alignSelf: 'center', paddingTop: 16, paddingHorizontal: 48, paddingBottom: 10, gap: 14 }}>
       {header}
       <InvitesBanner />
+      <ThisWeek />
       <View style={{ flexDirection: 'row', gap: 20, alignItems: 'flex-start' }}>
         {current ? <SprintOverview project={current} me={me} /> : (
           // The empty workbench: a dashed canvas with a few blocks waiting to be placed (one tinted: the seat that will be yours).

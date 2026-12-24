@@ -1,3 +1,4 @@
+import { CopilotApplyHelp } from '@/components/CopilotApplyHelp';
 import { router, useLocalSearchParams } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Check, Globe, GitBranch, Pencil, Plus, X } from 'lucide-react-native';
@@ -313,6 +314,8 @@ export default function Apply() {
                   <View className="flex-row flex-wrap gap-2">{available.map((r) => <Chip key={r.id} label={r.title} tone="brand" active={r.id === roleId} onPress={() => setRoleId(r.id)} />)}</View>
                 </View>
               )}
+              <CopilotApplyHelp projectId={project.id} roleId={roleId} current={{ note: message, contribution, first_week: week1 }}
+                onUse={(f, t) => { if (f === 'note') { setMessage(t.slice(0, MAX)); setError(undefined); } else if (f === 'contribution') { setContribution(t.slice(0, CONTRIBUTION_MAX)); setContribError(undefined); } else { setWeek1(t); setWeek1Error(undefined); } }} />
               {sectionLabel(`Your note to ${founder} *`, 'Why this project, and why you. A few sentences is plenty.')}
               <TextInput
                 value={message}

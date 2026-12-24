@@ -1,3 +1,4 @@
+import { CopilotImprove } from '@/components/CopilotImprove';
 import { Check, ChevronDown, ChevronUp, Layers, Minus, Plus, Rocket, X } from 'lucide-react-native';
 import { useState } from 'react';
 import { TextInput, View } from 'react-native';
@@ -49,15 +50,19 @@ export function Stepper({ value, onChange, min = 1, max = 40, suffix }: {
   );
 }
 
-export function BasicsSection({ draft, patch, errors }: SectionProps) {
+export function BasicsSection({ draft, patch, errors, projectId }: SectionProps & { projectId?: string }) {
   const cap = sprintCap(draft.createdAt), today = localToday();
   return (
     <View className="gap-6">
       <Field label="Project name" value={draft.name} onChangeText={(v) => patch({ name: v })} placeholder="e.g. Patchwork" error={errors.name} maxLength={LIMITS.title} counter={LIMITS.title} returnKeyType="next" />
       <Field label="One-line pitch" help="What it does and who it is for, in one sentence." value={draft.tagline} onChangeText={(v) => patch({ tagline: v })} error={errors.tagline} maxLength={LIMITS.pitch} counter={LIMITS.pitch} />
+      {projectId ? <CopilotImprove projectId={projectId} field="tagline" text={draft.tagline} onUse={(t) => patch({ tagline: t.slice(0, LIMITS.pitch) })} /> : null}
       <Field label="Problem & solution" help="The problem, your approach, and where you are today." multiline value={draft.description} onChangeText={(v) => patch({ description: v })} error={errors.description} maxLength={2400} hint={`${wordCount(draft.description)} of ${LIMITS.problemWords} words`} />
+      {projectId ? <CopilotImprove projectId={projectId} field="description" text={draft.description} onUse={(t) => patch({ description: t })} /> : null}
       <Field label="In V1" help="The features the first version must have." multiline value={draft.mvpIn} onChangeText={(v) => patch({ mvpIn: v })} maxLength={LIMITS.scope} />
+      {projectId ? <CopilotImprove projectId={projectId} field="mvp_in" text={draft.mvpIn} onUse={(t) => patch({ mvpIn: t.slice(0, LIMITS.scope) })} /> : null}
       <Field label="Out of scope" help="What you will not build in V1." multiline value={draft.mvpOut} onChangeText={(v) => patch({ mvpOut: v })} maxLength={LIMITS.scope} />
+      {projectId ? <CopilotImprove projectId={projectId} field="mvp_out" text={draft.mvpOut} onUse={(t) => patch({ mvpOut: t.slice(0, LIMITS.scope) })} /> : null}
       <DropdownField label="Project category" value={draft.category} placeholder="Choose a category" error={errors.category}
         icon={<Layers size={16} color={colors.ink} />}
         options={CATEGORIES.map((c) => ({ value: c, label: c }))}

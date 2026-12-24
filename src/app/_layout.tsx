@@ -3,6 +3,7 @@ import '@/theme/webTokens'; // browser only: applies the web design's tokens bef
 import { applyPageZoom } from '@/lib/pageZoom';
 import { AppFrame } from '@/components/AppFrame';
 import { CardExpandOverlay } from '@/components/CardExpandOverlay';
+import { CopilotDock } from '@/components/CopilotDock';
 import NetInfo from '@react-native-community/netinfo';
 import { QueryClient, QueryClientProvider, focusManager, onlineManager } from '@tanstack/react-query';
 import { Geist_400Regular, Geist_500Medium, Geist_600SemiBold, Geist_700Bold, useFonts } from '@expo-google-fonts/geist';
@@ -139,6 +140,9 @@ function Navigator() {
         <Stack.Screen name="chat/[id]" />
         <Stack.Screen name="admin" />
         <Stack.Screen name="invites" />
+        <Stack.Screen name="moderation" />
+        <Stack.Screen name="shortlists" />
+        <Stack.Screen name="create-copilot" />
       </Stack.Protected>
       {/* Reachable signed in or out: the reset email link lands here. */}
       <Stack.Screen name="reset-password" options={{ animation: 'fade' }} />
@@ -155,6 +159,7 @@ function Navigator() {
     </PresenceProvider>
     {/* Reads the store, so only once signed in (the splash above holds until the store is ready). */}
     {session ? <CardExpandOverlay /> : null}
+    {session && !store.needsOnboarding && store.ready ? <CopilotDock /> : null}
     </>
   );
 }

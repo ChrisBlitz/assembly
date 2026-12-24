@@ -40,6 +40,8 @@ import { similarProjects, suggestTeammates } from '@/lib/discovery';
 import { takesApplications } from '@/lib/projectState';
 import { publicShowcaseUrl } from '@/lib/publicProfile';
 import { ProjectStateBanner } from '@/components/ProjectStateBanner';
+import { LeaveSheet } from '@/components/LeaveSheet';
+import { continuityCheck, continuityLines } from '@/lib/trustCare';
 import { HealthBadge } from '@/components/HealthBadge';
 import { ProjectTimeline } from '@/components/ProjectTimeline';
 import { UpdateReplies } from '@/components/discussion/UpdateReplies';
@@ -82,6 +84,7 @@ export default function ProjectDetail() {
   const [updateOpen, setUpdateOpen] = useState(false);
   const [shipOpen, setShipOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
+  const [leaveOpen, setLeaveOpen] = useState(false);
   const [vouchTarget, setVouchTarget] = useState<string | null>(null);
   const { vouches } = useTrust();
   const fetching = useIsFetching() > 0;
@@ -146,10 +149,15 @@ export default function ProjectDetail() {
     { text: 'Not yet', style: 'cancel' },
     { text: 'Publish', onPress: () => { setStateBusy(true); run(actions.publishProject(project.id), 'Published: people can find it now').finally(() => setStateBusy(false)); } },
   ]);
-  const archive = () => Alert.alert(`Archive ${project.name}?`, 'It leaves Discover and closes to new applications. The team keeps the workspace and its record, and you can un-archive it later.', [
-    { text: 'Keep it', style: 'cancel' },
-    { text: 'Archive', style: 'destructive', onPress: () => run(actions.setArchived(project.id, true), 'Project archived') },
-  ]);
+  const archive = async () => {
+    // Before archiving: say what would be left behind, so a founder never walks away from a team by accident.
+    let left: string[] = [];
+    try { left = continuityLines(await continuityCheck(project.id)); } catch { /* the check is a courtesy: archiving still works without it */ }
+    Alert.alert(`Archive ${project.name}?`, `It leaves Discover and closes to new applications. The team keeps the workspace and its record, and you can un-archive it later.${left.length ? `\n\nBefore you do:\n• ${left.join('\n• ')}` : ''}`, [
+      { text: 'Keep it', style: 'cancel' },
+      { text: 'Archive', style: 'destructive', onPress: () => run(actions.setArchived(project.id, true), 'Project archived') },
+    ]);
+  };
   const stateBanner = <ProjectStateBanner project={project} isOwner={isOwner} busy={stateBusy} onPublish={publish} onUnarchive={() => run(actions.setArchived(project.id, false), 'Project un-archived')} />;
 
   const menu = () =>
@@ -171,9 +179,7 @@ export default function ProjectDetail() {
       ...(isMember ? [{ text: 'Open workspace', onPress: () => router.push(`/workspace/${project.id}`) }] : []),
       ...(isMember && !isOwner ? [{
         text: 'Leave project', style: 'destructive' as const,
-        onPress: () => Alert.alert(`Leave ${project.name}?`, 'Your role reopens for someone else.', [
-          { text: 'Stay', style: 'cancel' }, { text: 'Leave', style: 'destructive', onPress: () => run(actions.leaveProject(project.id).then(() => router.back()), 'You left the project') },
-        ]),
+        onPress: () => setLeaveOpen(true),
       }] : []),
       { text: 'Cancel', style: 'cancel' as const },
     ]);
@@ -197,6 +203,7 @@ export default function ProjectDetail() {
   const sheets = (
     <>
       <VouchSheet projectId={project.id} projectName={project.name} target={users.find((u) => u.id === vouchTarget)} role={project.team.find((t) => t.userId === vouchTarget)?.role} visible={!!vouchTarget} onClose={() => setVouchTarget(null)} />
+      {isMember && !isOwner ? <LeaveSheet visible={leaveOpen} onClose={() => setLeaveOpen(false)} projectId={project.id} projectName={project.name} onLeft={() => { void actions.refresh(); toast.show({ title: 'You left the project' }); router.back(); }} /> : null}
       {!isOwner ? <ReportSheet visible={reportOpen} onClose={() => setReportOpen(false)} kind="project" targetId={project.id} personId={project.ownerId} label="this project" /> : null}
       <ShipSheet project={project} users={users} visible={shipOpen} onClose={() => setShipOpen(false)} />
       <UpdateSheet projectId={project.id} projectName={project.name} canAnnounce={isOwner} visible={updateOpen} onClose={() => setUpdateOpen(false)} />
@@ -398,6 +405,7 @@ export default function ProjectDetail() {
       ) : null}
 
       <VouchSheet projectId={project.id} projectName={project.name} target={users.find((u) => u.id === vouchTarget)} role={project.team.find((t) => t.userId === vouchTarget)?.role} visible={!!vouchTarget} onClose={() => setVouchTarget(null)} />
+      {isMember && !isOwner ? <LeaveSheet visible={leaveOpen} onClose={() => setLeaveOpen(false)} projectId={project.id} projectName={project.name} onLeft={() => { void actions.refresh(); toast.show({ title: 'You left the project' }); router.back(); }} /> : null}
       {!isOwner ? <ReportSheet visible={reportOpen} onClose={() => setReportOpen(false)} kind="project" targetId={project.id} personId={project.ownerId} label="this project" /> : null}
       <ShipSheet project={project} users={users} visible={shipOpen} onClose={() => setShipOpen(false)} />
       <UpdateSheet projectId={project.id} projectName={project.name} canAnnounce={isOwner} visible={updateOpen} onClose={() => setUpdateOpen(false)} />

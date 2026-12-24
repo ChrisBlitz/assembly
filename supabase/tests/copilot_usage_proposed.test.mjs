@@ -1,0 +1,20 @@
+// Proposed migrations 059 (Copilot usage record) and 060 (its kinds), on top of the real migrations.
+import fs from 'node:fs';
+import { createHarness, reporter } from './harness.mjs';
+const { db, as, su, U } = await createHarness({ seed: false, users: ['alice', 'bob'] });
+const { check, done } = reporter('copilot_usage_proposed.test');
+const rd = (f) => fs.readFileSync(new URL(`../proposed/${f}`, import.meta.url), 'utf8');
+await db.exec(rd('059_copilot_usage.sql'));
+const ins = (kind) => su(`insert into copilot_usage (user_id, kind, ok, cost_usd) values ($1,$2,true,0.1) returning id`, [U.alice, kind]).then(() => null, (e) => e.message);
+check('U1 before 060 only "draft" and "revise" are accepted', (await ins('draft')) === null && (await ins('revise')) === null && /check/.test((await ins('chat')) ?? ''));
+if (process.env.WITHOUT_060 !== '1') await db.exec(rd('060_copilot_usage_kinds.sql'));
+check('U2 after 060 every Copilot job is accepted', (await Promise.all(['chat', 'section', 'application', 'rewrite', 'tasks', 'draft', 'revise'].map(ins))).every((x) => x === null));
+check('U3 an unknown kind is still refused', /check/.test((await ins('anything')) ?? ''));
+check('U4 nobody can read the record from the app, not even their own rows', !!(await as('alice', `select * from copilot_usage`)).err || (await as('alice', `select * from copilot_usage`)).rows.length === 0);
+check('U5 nobody can write to it from the app (only the server function can)', !!(await as('alice', `insert into copilot_usage (user_id, kind, ok) values ($1,'draft',true)`, [U.alice])).err);
+check('U6 signed-out visitors cannot either', !!(await as('anon', `select * from copilot_usage`)).err);
+await su(`delete from auth.users where id = $1`, [U.alice]);
+check('U7 deleting an account deletes its usage record', Number((await su(`select count(*) c from copilot_usage`))[0].c) === 0);
+await db.exec(rd('060_copilot_usage_kinds.sql'));
+check('U8 060 is safe to run twice', true);
+await done();

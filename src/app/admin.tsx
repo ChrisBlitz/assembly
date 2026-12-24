@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { AccountsPanel, CopilotUsagePanel, DecisionsPanel, ReportActions } from '@/components/AdminTrust';
 import { Btn, Card, Chip, Meta, Tx } from '@/components/web/ui';
 import { useAdminErrors, useAdminReports, useIsAdmin, useResolveReport, type AdminReport } from '@/lib/admin';
 import { friendlyMessage } from '@/lib/errors';
@@ -11,7 +12,7 @@ import { useStore } from '@/lib/store';
 import { colors } from '@/theme';
 import { WEB_EXTRA } from '@/theme/webTokens';
 
-type Tab = 'open' | 'closed' | 'errors';
+type Tab = 'open' | 'closed' | 'decisions' | 'copilot' | 'accounts' | 'errors';
 const STATUS_LABEL: Record<string, string> = { reviewed: 'Reviewed', actioned: 'Action taken', dismissed: 'Dismissed', open: 'Open' };
 
 /** Owner-only: reports people sent, and the error log. The database refuses every call from someone who is not an admin. */
@@ -44,7 +45,7 @@ export default function Admin() {
         <Tx s={13.5} tone="ink2">Reports people sent, and errors people hit. Only admins can open this page; the database checks it on every request.</Tx>
       </View>
       <View style={{ flexDirection: 'row', gap: 18, borderBottomWidth: 1, borderBottomColor: colors.line }}>
-        {([['open', `Open reports${openCount ? ` ${openCount}` : ''}`], ['closed', 'Resolved'], ['errors', 'Error log']] as const).map(([k, l]) => (
+        {([['open', `Open reports${openCount ? ` ${openCount}` : ''}`], ['closed', 'Resolved'], ['decisions', 'Decisions and appeals'], ['copilot', 'Copilot use'], ['accounts', 'Unused accounts'], ['errors', 'Error log']] as const).map(([k, l]) => (
           <Pressable key={k} onPress={() => setTab(k)} accessibilityRole="tab" aria-selected={tab === k} style={{ height: 36, justifyContent: 'center', borderBottomWidth: 2, borderBottomColor: tab === k ? colors.ink : 'transparent', marginBottom: -1 }}>
             <Tx s={13.5} w={tab === k ? 600 : 400} tone={tab === k ? 'ink' : 'ink3'}>{l}</Tx>
           </Pressable>
@@ -62,6 +63,10 @@ export default function Admin() {
           : (closed.data ?? []).length === 0 ? <Card pad={20}><Tx tone="ink2">Nothing resolved yet.</Tx></Card>
           : <View style={{ gap: 12 }}>{closed.data!.map((r) => <ReportCard key={r.id} r={r} />)}</View>
       ) : null}
+
+      {tab === 'decisions' ? <DecisionsPanel /> : null}
+      {tab === 'copilot' ? <CopilotUsagePanel /> : null}
+      {tab === 'accounts' ? <AccountsPanel /> : null}
 
       {tab === 'errors' ? (
         errors.isLoading ? <Tx tone="ink3">Loading…</Tx> : errors.error ? <Tx tone="red">{friendlyMessage(errors.error)}</Tx>
@@ -116,7 +121,7 @@ function ReportCard({ r }: { r: AdminReport }) {
             <Btn size="sm" disabled={resolve.isPending} onPress={() => act('reviewed')}>Reviewed, no action</Btn>
             <Btn size="sm" disabled={resolve.isPending} onPress={() => act('dismissed')}>Dismiss</Btn>
           </View>
-          <Tx s={12} tone="ink3">Removing a project or a person is not done here yet. Tell your assistant what you decided and it prepares the change for you to approve.</Tx>
+          {r.targetName ? <ReportActions kind={r.kind} targetId={r.targetId} reportId={r.id} /> : null}
           {err ? <Tx s={13} tone="red">{err}</Tx> : null}
         </View>
       ) : r.resolutionNote ? <Tx s={13} tone="ink2">Note: {r.resolutionNote}</Tx> : null}

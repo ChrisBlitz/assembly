@@ -1,3 +1,4 @@
+import { NotesPage } from '@/components/workspace/NotesPage';
 import { AlertTriangle, Clock, Plus } from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
 import { ScrollView, TextInput, View } from 'react-native';
@@ -424,5 +425,6 @@ export function WorkspaceViews(props: Props) {
   if (props.view === 'board') return <Board {...props} />;
   if (props.view === 'roadmap') return <Roadmap {...props} />;
   if (props.view === 'team') return <TeamPage {...props} />;
+  if (props.view === 'notes') return <NotesPage project={props.project} users={props.users} meId={props.meId} isOwner={props.isOwner} />;
   return <Pass title="Contributions" sub="A teammate, never the contributor, acknowledges or asks for clarification. Every action is kept." slot={props.contributionSlot} />;
 }

@@ -35,3 +35,25 @@ export function useNotifPrefs() {
   };
   return { muted, isLoading: q.isLoading, error: (q.error ?? null) as Error | null, setMuted };
 }
+
+/** Email about things that need you (SQL 062). Off until you switch it on. `available` is false until the database has the column. */
+export function useEmailPref() {
+  const { session } = useSession();
+  const uid = session?.user.id;
+  const qc = useQueryClient();
+  const key = ['notification-email', uid ?? ''] as const;
+  const q = useQuery({
+    queryKey: key, enabled: !!uid, staleTime: 60_000, retry: 0,
+    queryFn: async (): Promise<boolean> => {
+      const { data, error } = await (supabase as unknown as { from: (t: string) => any }).from('notification_prefs').select('email_on').eq('user_id', uid).maybeSingle();
+      if (error) throw toError(error);
+      return data?.email_on === true;
+    },
+  });
+  const set = async (on: boolean) => {
+    qc.setQueryData(key, on);
+    const { error } = await (supabase as unknown as { from: (t: string) => any }).from('notification_prefs').upsert({ user_id: uid, email_on: on, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
+    if (error) { await qc.invalidateQueries({ queryKey: key }); throw toError(error); }
+  };
+  return { on: q.data === true, available: !q.error && !q.isLoading, set };
+}

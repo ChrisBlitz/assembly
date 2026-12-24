@@ -880,6 +880,98 @@ sign-up and email confirmation; login, logout (the button is on the **Profile** 
 
 ---
 
+## 15A. Assembly Copilot (24 December 2026)
+
+**Purpose.** Help someone go from an idea to a well-defined project other people can understand, join and build: Idea → Structured project → Teammates → First sprint → Building. Copilot is a planning assistant inside existing workflows, not a general chatbot.
+
+### What is built (local working tree; see "Status" for what is live)
+
+| # | Capability | Where | What it does | Approval rule |
+|---|---|---|---|---|
+| CP1 | Create Project chooser | `/create` | First screen offers **Create with Copilot** (recommended) or **Start from scratch** (the existing form, unchanged). `?manual=1`, or an unfinished manual draft, goes straight to the form. | — |
+| CP2 | Guided creation | `/create-copilot` | Conversation (left) + live editable project document (right; tabs on phones). One question at a time, quick-reply suggestions, follow-ups for vague answers, sensible defaults when the person is unsure. The document covers name, pitch, category, problem and solution, who it is for, where it could go, V1, not in V1, technologies, roles (skills, hours, what they do), first sprint and milestones with tasks. Every section is editable by hand; hand edits are sent back with each turn and kept. "Rewrite" changes **one** section (optionally with a note) and the server keeps every other section byte-for-byte. The conversation and draft are saved on the device, so a refresh loses nothing; "Start over" clears them. | Review screen lists anything still missing (the same minimums as the manual form); **Create project** is disabled until complete and is the only thing that creates anything. |
+| CP3 | Publishing | Review → Create project | Uses the existing `createProject` (same tables, ownership, RLS, triggers). Draft fields map to existing columns: description = problem and solution + "Who it's for" + "Where it could go" (300-word field), V1 and out of scope as bullet text, milestones with their tasks, roles with skills/hours/description. Defaults (changeable later): idea stage, remote, open internationally, English, 14-day first sprint, communication not set. Opens the new project and clears the saved draft. | Explicit press. |
+| CP4 | One-button plan in the manual form | Create → Shape the vision | "Generate the plan" fills the Vision page and the roadmap from the Idea step (name, pitch, category, technologies). Asks before replacing text the founder wrote. | Founder edits before launch. |
+| CP5 | Application help | Apply page, step 1 | "Help me apply": the server reads the real project and role and the applicant's **own** profile, past projects and acknowledged work, as the applicant (RLS). Shows skills that match, relevant experience, gaps (plainly), what they could take on, cautions, and suggested note / contribution / first-week plan. **Use this** fills one field; the person edits and submits as usual. Instructions forbid inventing skills, projects, accomplishments or GitHub work. | Nothing is filled until "Use this"; nothing is ever submitted by Copilot. |
+| CP6 | Improve a published project | Edit project → Basics | "Improve with Copilot" under the pitch, problem and solution, In V1 and Out of scope, with an optional note ("more appealing to developers"). Founder only (server checks ownership). | Suggestion replaces the text only on "Use this", and only becomes live when the founder saves the project. |
+| CP7 | Suggest tasks for a milestone | Workspace roadmap, each milestone (founder) | Proposes 3 to 8 concrete tasks with a "done when", never repeating existing tasks; a vague milestone gets a clarifying question instead. | Founder ticks which to add; tasks are created with the existing `createTask` only on "Add". |
+
+| CP8 | Copilot button on every signed-in page | `CopilotDock` (all signed-in pages except Create, Create with Copilot, Apply, onboarding, sign-in) | A floating **Copilot** button opens a panel that knows the page and offers the help that fits it (see CP9 to CP12). Everything comes back as a suggestion to read, copy or tick; the Copilot never sends, saves, creates or publishes. | Nothing happens without the person pressing a button. |
+| CP9 | Discover and Home | `/discover`, `/` | **Find projects for me**: the person describes what they want in words; the server loads open projects (not their own, not blocked people's, not drafts or archived) and the person's own profile, and returns up to 5 real projects with why they fit and honest gaps. Recommended ids are checked against the list the server loaded, so an invented project is dropped. **What should I do next?**: from the person's own open tasks, applications and projects. | Links to the real project pages. |
+| CP10 | Project page | `/project/<id>` | **Would I be a good fit?** (matching skills, relevant experience actually on the profile, gaps, learning value; no score) and **Explain this project** (grounded in the project's own text). | — |
+| CP11 | Workspace (team members only) | `/workspace/<id>` | **Ask about the project** (approach, tradeoffs, dependencies using the real milestones and tasks), **Draft a project update** (from real task and milestone activity), **Summarise the team discussion** (decisions, open questions, suggested action items; the chat text is treated as data), **Plan the next sprint** (founder only: goals plus tasks with a "done when", never repeating existing tasks). Non-members get a plain message and the server refuses (403). | A drafted update is text to copy. Sprint tasks are added to the board only for the ones the founder ticks and confirms. |
+| CP12 | Profile, messages | Settings/profile pages, `/inbox`, `/chat` | **Improve my profile** (a draft built only from what the profile and past projects say, plus a list of what looks incomplete; never adds skills), **Describe my verified work** (from teammate-acknowledged contributions; distinguishes acknowledged work from the person's own claims), **Draft a message** (optionally for a team the person is on). | Text to copy and edit. Profile changes are made by the person in Settings; messages are sent by the person. |
+
+| CP13 | Help inside a task | Task panel (any member of the team) | **Help with this task**: Explain this task / Break it into steps / How should I approach it? / your own question, using the task, its project and milestones. The founder can tick suggested steps and add them as tasks in the task's milestone; teammates only read them. | Tasks are created only for the ticked ones, only by the founder, only on the button. |
+| CP14 | Sprint-end review | Review Sprint sheet (founder) and the Copilot panel | **Draft the review with Copilot**: from the tasks finished since the sprint started (by completion time) and the ones still open, blocked or overdue, plus milestone status, it writes a short review and suggests a focus for the next sprint into the two boxes. It is told to say plainly when little was finished. Founder only (server-checked). | Asks before replacing text already written; nothing is posted until the founder starts the next sprint as usual. |
+| CP15 | Streaming answers | Guided creation chat, Copilot panel, task help (web) | The reply or answer appears as it is written instead of after a wait; the structured result (draft, projects, tasks) follows. If streaming is not possible (phones, older browsers, a dropped stream) the normal call is used. Problems before any text (not allowed, over the limit) are ordinary errors. | — |
+
+### AI behaviour and safeguards
+
+- **One server function** (`supabase/functions/copilot`, Deno) with jobs `draft`, `revise`, `chat`, `section`, `application`, `rewrite`, `tasks`, `assist` (twelve page-aware kinds, context loaded by `_shared/copilotContext.ts`). Model **Claude Opus 5.5** (`claude-opus-5-5`), structured JSON outputs (schemas in `supabase/functions/_shared/copilotPlan.ts` and `copilotTasks.ts`), Anthropic's server-side refusal fallback (`fallbacks: "default"`), low effort for conversation turns and rewrites, medium for plans, applications and tasks.
+- **Context is loaded on the server as the caller** (a Supabase client carrying the caller's token, so Row Level Security applies); the browser cannot widen it. Only the fields a job needs are sent. Founder-only jobs check ownership. User-written text is marked as data, not instructions.
+- **Every answer is validated and capped** to the form and database limits before the app sees it; week ranges are clamped to the roadmap; nothing the model returns is written to the database by the function.
+- **No secrets in the browser.** `ANTHROPIC_API_KEY` is a Supabase secret.
+- **Limits:** `COPILOT_DAILY_LIMIT` calls per person per 24 hours (default 60) and `COPILOT_MONTHLY_CAP_USD` (default 15; cost estimated conservatively at $5/$25 per million tokens). Usage record (`copilot_usage`, migration 059/060) stores who, when, which job, tokens and cost; never prompt text or answers; nobody can read it from the app; deleted with the account.
+- **Errors:** plain sentences; the person's message and draft are kept; "Try again" re-sends without duplicating. An empty or malformed answer is treated as "not available".
+- **Privacy Policy** says what is sent to Anthropic and that it is only sent when the person presses a button.
+
+### Not built (from the platform-wide brief)
+
+A Copilot button inside the Inbox thread itself that reads the open conversation (the team discussion summary lives in the workspace; direct messages are never read by Copilot); fetching GitHub activity (it only describes work already acknowledged on Assembly); cancelling a request that is in progress; streaming for the one-shot plan, section rewrites, application help and field improvements (they show a short wait instead); carrying a conversation across pages; a native-app (iOS/Android) check. Copilot cannot see source code.
+
+### Backend dependencies and setup
+
+Supabase Edge Function `copilot` (deployed with `--no-verify-jwt`; it authenticates the caller itself), secret `ANTHROPIC_API_KEY`, `ALLOWED_ORIGINS` (already set), migrations 059 (applied on Production) and **060 (proposed, not applied)**. Until 060 runs, the new jobs are recorded as `draft`/`revise`, so limits still work.
+
+### Known limitations
+
+- Quality and cost of real answers are **not yet measured**: every automated test uses a local stand-in for Claude. A conversation is roughly 6 to 12 calls; expect a few cents each (not measured).
+- Fields with no database column (audience, vision) are folded into the description, so they cannot be edited separately after publishing.
+- The guided page saves on one device only; the manual form's draft and the Copilot draft are separate.
+- Daily limit counts every call, including conversation turns.
+
+### Testing coverage (executed 24 December 2026)
+
+| Suite | Result |
+|---|---|
+| Unit (`tests/unit/copilot_plan`, `copilot_client`, `copilot_tasks`, `copilot_draft`, `copilot_assist`, `copilot_pages`, `copilot_stream`) | 36 tests, all pass |
+| Components (`copilotStudio`, `copilot`, `copilotApply`, `copilotImproveTasks`, `copilotDock`, chooser in `create`) | 7 + 3 + 4 + 4 + 10 + 2 new tests, all pass; `copilotTaskSprint` 6, `copilotStreamClient` 5, streaming case in `copilotStudio`; full component suite 437 of 437 |
+| Edge function on real Deno with the real Anthropic SDK and a local stand-in for Claude (`tests/edge/copilot.mjs`) | 56 checks pass: auth, missing key, input checks, request shape (model, structured output, fallback, streaming), key never leaked, usage recorded, daily limit, monthly cap, refusal, non-JSON answer, provider outage without internal details, website origins, chat turns, section-only rewrite, application context read as the applicant with no other user's data, cross-project role refused, own project refused, non-owner rewrite and task suggestions refused, streaming (pieces add up to the answer, the final event equals the normal reply, refusal and provider failure end plainly, early errors stay ordinary JSON), sprint review (founder only, this sprint's tasks only), task help (404 for another project's task), page-aware help: invented projects dropped, team pages refused (403) for non-members and non-founders, only the asker's own profile sent, chat text labelled as data, nothing written by the function |
+| Database (`copilot_usage_proposed`) | 8 checks pass (059/060 kinds, no app access, deleted with the account, re-runnable) |
+| Browser (local demo build) | Chooser and guided page at 1440×900 and 390×844, no console errors; the "not available" path keeps the message and shows Try again. A real Claude conversation was **not** run. |
+
+**Status (24 December 2026, late):** the `copilot` function with all jobs and the website with CP1 to CP8 were deployed to Production on the owner's instruction; CP9 to CP12 (page-aware help and the button) followed in a second release. CP13 to CP15 (task help, sprint review, streaming) are built and tested but **not deployed**. SQL 059 is applied; SQL 060 is proposed and not applied (until it runs, new job kinds are recorded as `draft`/`revise`, so limits still work). Real-Claude quality and cost are still unmeasured.
+
+## 15B. Trust, care and team memory (24 December 2026)
+
+Built on the website only (no phone work). Every database rule lives in `supabase/proposed/061a`, `061` and `062`; none of it is applied to Production until the owner pastes it. Each item below says what exists and what it deliberately does not do.
+
+| # | Feature | What it does | What it does not do |
+|---|---|---|---|
+| T1 | Moderation | An administrator can warn, limit an account for 1 to 90 days, or archive/restore a project, always with a written reason. The person is notified, sees the reason on `/moderation`, and can appeal each decision once; an administrator keeps or reverses it. A limited account can read and appeal but cannot post projects, apply, message or post updates. | No permanent bans and no deleting a person from this screen. |
+| T2 | Handover | Leaving a team asks for a handover note: open tasks are un-assigned and the note goes to the team chat. A founder quiet for 3 weeks alerts the team once. Archiving shows what would be left behind (open tasks, unfinished milestones, teammates, applications). | It does not transfer a project by itself; the existing takeover rule (45 days dormant) still decides that. |
+| T3 | Health alerts | A daily check tells the founder once when a milestone is overdue, a task is overdue, or a blocker has waited 2 days. | Never repeats an alert for the same item. |
+| T4 | Applicant skills | The applicant page lists the skills the seat needs as Has / Missing with a count. | No score invented beyond the existing match percentage. |
+| T5 | Timeline | Each milestone as a bar across the plan's weeks, with today's marker and Done / In progress / Late. | Read-only; editing stays on the roadmap. |
+| T6 | Case study | Founder-only write-up of a shipped project (Copilot can draft it from real data); shown on the public showcase only if the founder made that public. | Never published without the founder saving it. |
+| T7 | Team notes | One Notes page: decision log (what, why, who, when) and documentation pages, team-only. | No public pages, no version history. |
+| T8 | Peer feedback | After shipping, teammates leave private feedback; the receiver sees it without the author's name; never public. | Not shown to the founder or anyone else. |
+| T9 | Skill evidence | "React, used in 3 projects (1 shipped)" from real project membership. | Never says proficient, expert or a rating. |
+| T10 | Saved builders | Private named shortlists (up to 20 lists, 200 people each). | The people are never told. |
+| T11 | This week | One line on Home: tasks finished, milestones reached, new applications, waiting answers, new projects. | Not an email (see T13). |
+| T12 | Slack / Discord | A founder pastes a webhook; new updates, finished milestones and new teammates post there. Only slack.com and discord.com addresses are accepted; the address is never readable again. | Never posts messages, tasks or anything private. |
+| T13 | Email | Opt-in per person, for applications, invitations, reviews and moderation decisions, with no message text. Ships OFF: sends nothing until the owner deploys the function and sets EMAIL_ENABLED, a Resend key and a secret. Capped at 80 a day. | Direct messages and team chat are never emailed. |
+| T14 | Passport visibility | A person can hide their Verified Builder badge from other people and from their public page. | They keep the badge. |
+| T15 | Report a problem | A button in the sidebar on every signed-in page opens the existing private feedback form. | |
+| T16 | Better empty Discover | Explains that the site is new, says Copilot can help write the idea, and that people with fitting skills get notified. | Never fake projects. |
+| T17 | Quick answer | Accept or Decline an application straight from its notification (Decline still asks first). | |
+| T18 | Admin: Copilot use, unused accounts | Requests, people, failures and cost by job; a preview then a deliberate button to remove accounts that never finished setting up (older than 45 days, no data). | Nothing runs by itself; the removal is never scheduled. |
+| T19 | Copilot: stop and stream | A Stop button on Copilot requests; the one-shot plan streams its first part as it is written. | |
+| T20 | Dark mode | Already existed (Settings > Appearance). | |
+
+Deferred on purpose: moving ranking to the server (only matters beyond about 10,000 projects, and today's ranking is fast and tested), and Copilot reading direct messages (never).
+
 ## 16. Non-goals and risks
 
 ### Non-goals (for now)

@@ -80,7 +80,7 @@ export default function Workspace() {
   const ended = !!clock?.over && !project.shippedAt;
   const myBadge = badgesOf(me.id, badges).find((b) => b.projectId === project.id);
   const myContribution = contributions.find((c) => c.projectId === project.id && c.userId === me.id);
-  const sub = desktop && (['board', 'roadmap', 'team', 'contributions'] as const).find((v) => v === viewParam) || null; // browser pages from the sidebar
+  const sub = desktop && (['board', 'roadmap', 'team', 'notes', 'contributions'] as const).find((v) => v === viewParam) || null; // browser pages from the sidebar
   const health = roadmapHealth(project, tasks);
   const readyToLaunch = started && !project.shippedAt && ((health.milestones > 0 && health.milestonesDone / health.milestones >= 0.7) || !!clock?.over);
   const viewerCanReview = rows.some((r) => r.userId !== me.id && !!r.canReview);

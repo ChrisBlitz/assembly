@@ -13,6 +13,7 @@ import { useGithubAccount } from '@/lib/githubAuth';
 import { updateStreak } from '@/lib/discovery';
 import { useStore } from '@/lib/store';
 import { creditFor, useTrust } from '@/lib/trust';
+import { evidenceLabel, useMyPeerFeedback, useSkillEvidence } from '@/lib/notes';
 import { colors } from '@/theme';
 import { WEB_EXTRA } from '@/theme/webTokens';
 
@@ -27,6 +28,8 @@ export function ProfileWeb({ onShare, onEdit, githubSlot }: { onShare: () => voi
   const { contributions, confirmations, vouches } = useTrust();
   const { badges } = useBadges();
   const gh = useGithubAccount(me.id);
+  const evidence = useSkillEvidence(me.id);
+  const peer = useMyPeerFeedback();
   const githubConnect = useGithubCapability('connect');
   const [tab, setTab] = useState<(typeof TABS)[number]>('Overview');
   const ghUser = githubUsername(me.github);
@@ -171,8 +174,14 @@ export function ProfileWeb({ onShare, onEdit, githubSlot }: { onShare: () => voi
           <Card pad={20} gap={16}>
             {me.skills.length ? <View style={{ gap: 10 }}><Up>Skills</Up><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>{me.skills.map((s) => <Chip key={s}>{s}</Chip>)}</View></View>
               : <Pressable onPress={onEdit}><Tx s={14} w={500}>Add your skills</Tx><Tx s={12.5} tone="ink3">They help teams find you.</Tx></Pressable>}
+            {(evidence.data ?? []).length ? <View style={{ gap: 10 }}><Up>Skills you have used on Assembly</Up><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>{evidence.data!.slice(0, 8).map((e) => <Chip key={e.skill} tone="flat">{evidenceLabel(e)}</Chip>)}</View></View> : null}
             {me.interests.length ? <View style={{ gap: 10 }}><Up>Interests</Up><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>{me.interests.map((s) => <Chip key={s} tone="flat">{s}</Chip>)}</View></View> : null}
           </Card>
+          {(peer.data ?? []).length ? (
+            <Card pad={20} gap={10}><Up>Feedback from teammates</Up><Tx s={12.5} tone="ink3">Private to you. It does not say who wrote it.</Tx>
+              {peer.data!.slice(0, 5).map((f, i) => <View key={`${f.projectId}-${i}`} style={{ gap: 2 }}><Tx s={13.5}>{f.strengths}</Tx>{f.suggestion ? <Tx s={13} tone="ink2">To improve: {f.suggestion}</Tx> : null}<Tx s={12} tone="ink3">{f.projectName}</Tx></View>)}
+            </Card>
+          ) : null}
           {me.university || me.degree ? <Card pad={20} gap={6}><Up>Education</Up><Tx s={15} w={500}>{me.university || me.degree}</Tx>{me.university && me.degree ? <Tx s={13} tone="ink3">{me.degree}</Tx> : null}</Card> : null}
           <Card style={{ overflow: 'hidden' }}>
             {[['My progress', () => router.push('/progress')], ['Saved and recently viewed', () => router.push('/library')], ['Demo Day', () => router.push('/shipped')], ['Notifications', () => router.push('/notifications')], ['Settings', () => router.push('/edit-profile')]].map(([label, go], i) => (

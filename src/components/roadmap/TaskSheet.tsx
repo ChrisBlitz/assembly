@@ -9,6 +9,7 @@ import { Field } from '@/components/ui/Field';
 import { Sheet } from '@/components/ui/Sheet';
 import { Text } from '@/components/ui/Text';
 import { TaskComments } from '@/components/discussion/TaskComments';
+import { CopilotTaskHelp } from '@/components/workspace/CopilotTaskHelp';
 import { addTaskComment } from '@/lib/discussion';
 import { HANDOFF_NOTE_MAX, checkHandoff } from '@/lib/reviewHandoff';
 import { friendlyMessage } from '@/lib/errors';
@@ -120,6 +121,7 @@ export function TaskSheet({ projectId, target, team, milestones, ctx, onClose, o
         {owner && t ? <Button label={busy ? 'Saving…' : 'Save'} full disabled={busy} onPress={save} /> : null}
         {owner && !t && target?.kind === 'new' ? <Button label={busy ? 'Adding…' : 'Add task'} full disabled={busy} onPress={save} /> : null}
         {owner && t ? <Button label="Delete task" variant="danger" full disabled={busy} onPress={() => Alert.alert('Delete this task?', 'It disappears for everyone.', [{ text: 'Keep it', style: 'cancel' }, { text: 'Delete', style: 'destructive', onPress: () => run(() => deleteTask(t.id), 'Couldn’t delete it') }])} /> : null}
+        {t ? <CopilotTaskHelp projectId={projectId} taskId={t.id} milestoneId={t.milestoneId} isOwner={owner} onChanged={onChanged} /> : null}
         {t ? <TaskComments task={t} team={team} meId={ctx.meId} ownerId={ctx.ownerId} /> : null}
       </View>
   );
