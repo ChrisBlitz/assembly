@@ -113,6 +113,10 @@ export function describe(n: AppNotification, { users, projects, applications }: 
       return { title: `You missed a check-in on ${pName}`, body: 'Check in now. Two in a row and the founder can re-open your role.', href: n.projectId ? `/workspace/${n.projectId}` : undefined };
     case 'pulse_flagged':
       return { title: `${actor} has gone quiet on ${pName}`, body: 'They missed two check-ins in a row. Reinstate them or re-open their role.', href: n.projectId ? `/workspace/${n.projectId}` : undefined };
+    case 'team_invite':
+      return { title: `${actor} invited you to join ${pName}`, body: n.detail ? `As ${n.detail}. Accept or decline within 7 days.` : 'Accept or decline within 7 days.', href: '/invites' };
+    case 'invite_accepted':
+      return { title: `${actor} accepted your invitation`, body: `They joined ${pName}${n.detail ? ` as ${n.detail}` : ''}.`, href: n.projectId ? `/workspace/${n.projectId}` : undefined };
     case 'task_in_review':
     {
       const [taskTitle, ...rest] = (n.detail ?? '').split('\n'); const note = rest.join(' ').trim();

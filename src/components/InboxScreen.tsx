@@ -33,6 +33,7 @@ const TEAM = new Set<NotificationType>(['mention', 'task_comment', 'update_reply
 
 /** The short mono tag on each row, grouped the way people think about them. */
 export function kindTag(t: NotificationType): string {
+  if (t === 'team_invite' || t === 'invite_accepted') return 'Invite';
   if (t === 'mention') return 'Mention';
   if (t === 'task_comment') return 'Comment';
   if (t === 'update_reply') return 'Reply';

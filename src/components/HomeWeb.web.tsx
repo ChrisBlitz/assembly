@@ -17,6 +17,7 @@ import { useRecSignals } from '@/lib/recSignals';
 import { useStore } from '@/lib/store';
 import { describeEvent, useTimeline } from '@/lib/timeline';
 import { colors } from '@/theme';
+import { isExpired, useMyInvitations } from '@/lib/invitations';
 import { WEB_EXTRA } from '@/theme/webTokens';
 import type { Project, User } from '@/types';
 
@@ -211,6 +212,7 @@ export function HomeDesktop({ current, seats, seatTotal, mine }: { me: User; cur
   return (
     <View style={{ width: '100%', maxWidth: 1480, alignSelf: 'center', paddingTop: 16, paddingHorizontal: 48, paddingBottom: 10, gap: 14 }}>
       {header}
+      <InvitesBanner />
       <View style={{ flexDirection: 'row', gap: 20, alignItems: 'flex-start' }}>
         {current ? <SprintOverview project={current} me={me} /> : (
           // The empty workbench: a dashed canvas with a few blocks waiting to be placed (one tinted: the seat that will be yours).
@@ -243,5 +245,21 @@ export function HomeDesktop({ current, seats, seatTotal, mine }: { me: User; cur
         </View>
       ) : null}
     </View>
+  );
+}
+
+/** "A founder invited you" reminder (team invitations, migration 057). Hidden when there are none or the feature is not installed. */
+function InvitesBanner() {
+  const q = useMyInvitations();
+  const open = (q.data ?? []).filter((i) => i.status === 'pending' && !isExpired(i));
+  if (!open.length) return null;
+  return (
+    <Card pad={16} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
+      <View style={{ gap: 2, flexShrink: 1 }}>
+        <Tx s={15} w={600}>{open.length === 1 ? 'You have an invitation to join a team' : `You have ${open.length} invitations to join teams`}</Tx>
+        <Tx s={13} tone="ink2">Accept or decline within 7 days.</Tx>
+      </View>
+      <Btn kind="primary" onPress={() => router.push('/invites' as never)}>See invitations</Btn>
+    </Card>
   );
 }

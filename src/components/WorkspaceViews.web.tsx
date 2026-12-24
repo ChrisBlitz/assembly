@@ -2,6 +2,7 @@ import { AlertTriangle, Clock, Plus } from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
 import { ScrollView, TextInput, View } from 'react-native';
 import { actions } from '@/lib/store';
+import { InvitePanel } from '@/components/workspace/InvitePanel';
 import { router, useGlobalSearchParams } from 'expo-router';
 import { Pressable } from 'react-native';
 import { TaskSheet, type TaskTarget } from '@/components/roadmap/TaskSheet';
@@ -371,6 +372,7 @@ function TeamPage({ project, users, rows, ctx, isOwner, onChanged }: Props) {
           })}
         </Card>
         <Sunk style={{ padding: 16 }}><Tx s={13} tone="ink2" lh={1.5}>Status follows check-ins and linked work, not hours online. Only the founder sees nudge and reinstate actions.</Tx></Sunk>
+        {isOwner ? <InvitePanel project={project} users={users} meId={ctx.meId} /> : null}
         {open.length ? <View style={{ gap: 10 }}><Up>Open roles</Up>{open.map((r) => (
           <Card key={r.id} pad={14} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
             <View style={{ gap: 2 }}><Tx s={14} w={500}>{r.title}</Tx><Meta>{r.hoursPerWeek} h/wk</Meta></View>
