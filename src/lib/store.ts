@@ -180,6 +180,7 @@ export const actions = {
 
   async setRecruiting(projectId: string, recruiting: boolean) { await api.setRecruiting(projectId, recruiting); await refreshProjects(); },
   async publishProject(projectId: string) { await api.publishProject(projectId); await refreshProjects(); },
+  async setPublicShowcase(projectId: string, on: boolean) { await api.setPublicShowcase(projectId, on); await refreshProjects(); },
   async setArchived(projectId: string, archived: boolean) { await api.setArchived(projectId, archived); await refreshProjects(); },
   async setMemberRoleTitle(projectId: string, userId: string, title: string) { await api.setMemberRoleTitle(projectId, userId, title); await refreshProjects(); },
   async setProjectCover(projectId: string, coverUrl: string | null) { await api.setProjectCover(projectId, coverUrl); await refreshProjects(); },

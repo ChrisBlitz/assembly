@@ -29,6 +29,7 @@ export interface ProfileRow {
   github: string | null;
   communication?: string | null;
   featured_repos?: string[] | null;
+  public_profile?: boolean | null;
   figma?: string | null;
   avatar_url: string | null;
   skills: string[];
@@ -75,6 +76,7 @@ export interface ProjectRow {
   shipped_at?: string | null;
   published_at?: string | null;
   archived_at?: string | null;
+  public_showcase?: boolean | null;
   shipped_note?: string | null;
   shipped_built?: string | null;
   location?: string | null;

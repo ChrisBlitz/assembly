@@ -76,6 +76,8 @@ export interface User {
   communication?: string;
   /** Up to 3 repo names the person chose to feature on their profile. Needs migration 018. */
   featuredRepos?: string[];
+  /** Opt-in public builder page at /b/<handle> (migration 058). */
+  publicProfile?: boolean;
   experience: ExperienceLevel;
   pastProjects?: PastProject[];
   githubStats?: GithubStats;
@@ -156,6 +158,8 @@ export interface Project {
   isDraft?: boolean;
   /** Set when the owner archived it: hidden from Discover, kept for the record, closed to applications (migration 056). */
   archivedAt?: string;
+  /** The founder made the shipped project's showcase public at /built/<id> (migration 058). */
+  publicShowcase?: boolean;
   dormantSince?: string;
   shippedAt?: string;
   shippedNote?: string;

@@ -38,6 +38,7 @@ import { Text } from '@/components/ui/Text';
 import { UnderlineTabs } from '@/components/ui/UnderlineTabs';
 import { similarProjects, suggestTeammates } from '@/lib/discovery';
 import { takesApplications } from '@/lib/projectState';
+import { publicShowcaseUrl } from '@/lib/publicProfile';
 import { ProjectStateBanner } from '@/components/ProjectStateBanner';
 import { HealthBadge } from '@/components/HealthBadge';
 import { ProjectTimeline } from '@/components/ProjectTimeline';
@@ -158,6 +159,10 @@ export default function ProjectDetail() {
         { text: 'Edit project', onPress: () => router.push(`/edit-project/${project.id}`) },
         ...(project.isDraft ? [{ text: 'Publish project', onPress: publish }] : []),
         ...(!project.shippedAt && !project.isDraft && !project.archivedAt ? [{ text: 'Mark as shipped', onPress: () => setShipOpen(true) }] : []),
+        ...(project.shippedAt ? [project.publicShowcase
+          ? { text: 'Make showcase private', onPress: () => run(actions.setPublicShowcase(project.id, false), 'The showcase is private again') }
+          : { text: 'Make showcase public', onPress: () => Alert.alert('Make the showcase public?', `Anyone with the link can see what the team built, its links and the team’s roles. Teammates appear by name only if they made their own profile public. The link: ${publicShowcaseUrl(project.id).replace('https://', '')}`, [
+              { text: 'Not now', style: 'cancel' }, { text: 'Make public', onPress: () => run(actions.setPublicShowcase(project.id, true), 'The showcase is public') }]) }] : []),
         ...(!project.isDraft && !project.archivedAt ? [{ text: 'Archive project', onPress: archive }] : []),
         ...(project.archivedAt ? [{ text: 'Un-archive project', onPress: () => run(actions.setArchived(project.id, false), 'Project un-archived') }] : []),
         { text: closed ? 'Reopen recruitment' : 'Close recruitment', onPress: () => run(actions.setRecruiting(project.id, closed), closed ? 'Recruitment reopened' : 'Recruitment closed') },

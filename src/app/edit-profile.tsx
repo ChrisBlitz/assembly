@@ -1,6 +1,9 @@
 import { resolveTag, tagSuggestions } from '@/lib/tagCheck';
 import { useIsAdmin } from '@/lib/admin';
 import { HANDLE_MAX, handleProblem, normalizeHandle } from '@/lib/handle';
+import { publicProfileUrl } from '@/lib/publicProfile';
+import { Toggle } from '@/components/web/ui';
+import { openUrl } from '@/lib/links';
 import { TagSuggest } from '@/components/TagSuggest';
 import { MAJORS, UNIVERSITIES, expandAbbreviation, loadUniversities, suggest } from '@/lib/education';
 import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
@@ -70,6 +73,7 @@ export default function EditProfile() {
   const me = useStore((s) => s.me);
   const [name, setName] = useState(me.name);
   const [handle, setHandle] = useState(me.handle);
+  const [publicProfile, setPublicProfile] = useState(!!me.publicProfile);
   const [headline, setHeadline] = useState(me.headline);
   const [bio, setBio] = useState(me.bio);
   const [github, setGithub] = useState(me.github ?? '');
@@ -129,12 +133,12 @@ export default function EditProfile() {
 
   const dirty = useMemo(
     () =>
-      name !== me.name || normalizeHandle(handle) !== me.handle || headline !== me.headline || bio !== me.bio || github !== (me.github ?? '') || figma !== (me.figma ?? '') ||
+      name !== me.name || normalizeHandle(handle) !== me.handle || publicProfile !== !!me.publicProfile || headline !== me.headline || bio !== me.bio || github !== (me.github ?? '') || figma !== (me.figma ?? '') ||
       hours !== me.weeklyHours || experience !== me.experience || hue !== me.hue ||
       skills.join('|') !== me.skills.join('|') || interests.join('|') !== me.interests.join('|') ||
       country !== (me.country ?? '') || timezone !== (me.timezone ?? deviceTimezone() ?? '') || languages.join('|') !== me.languages.join('|') ||
       university !== me.university || degree !== me.degree || communication !== (me.communication ?? ''),
-    [communication, name, handle, headline, bio, github, figma, hours, experience, hue, skills, interests, country, timezone, languages, university, degree, me],
+    [communication, name, handle, publicProfile, headline, bio, github, figma, hours, experience, hue, skills, interests, country, timezone, languages, university, degree, me],
   );
 
   const [allUnis, setAllUnis] = useState(UNIVERSITIES);
@@ -191,6 +195,7 @@ export default function EditProfile() {
     try {
       await actions.updateMe({
         ...(newHandle !== me.handle ? { handle: newHandle } : {}),
+        ...(publicProfile !== !!me.publicProfile ? { publicProfile } : {}),
         name: name.trim(), headline: headline.trim(), bio: bio.trim(), weeklyHours: hours,
         experience, hue, skills, interests, github: user ? `github.com/${user}` : undefined, figma: figma.trim(),
         country, timezone, languages, university: university.trim(), degree: degree.trim(), communication,
@@ -283,6 +288,20 @@ export default function EditProfile() {
 
         <Field label="Name" value={name} onChangeText={setName} error={errors.name} maxLength={50} />
         <Field label="Handle" help="Your @name on Assembly. Letters, numbers and _ only, 3 to 20 characters. People can find you by it." value={handle} onChangeText={(v) => { setHandle(v.replace(/\s/g, '')); if (errors.handle) setErrors((x) => ({ ...x, handle: '' })); }} autoCapitalize="none" autoCorrect={false} maxLength={HANDLE_MAX + 1} error={errors.handle || undefined} />
+        <View className="gap-2 rounded-xl border border-line bg-surface p-4">
+          <View className="flex-row items-center justify-between gap-3">
+            <View className="flex-1 gap-0.5">
+              <Text variant="strong" className="text-[14px]">Public builder profile</Text>
+              <Text variant="caption" className="text-[12.5px] leading-[17px]">A page anyone can open, even without an account, to put on a CV or LinkedIn. It shows only your name, @handle, headline, skills, photo, badge and shipped work with what teammates acknowledged. Never your email, bio, university, country or messages. Off unless you switch it on.</Text>
+            </View>
+            <Toggle on={publicProfile} onPress={() => setPublicProfile((v) => !v)} label="Public builder profile" />
+          </View>
+          {me.publicProfile ? (
+            <PressableScale to={0.99} haptic={false} onPress={() => openUrl(publicProfileUrl(me.handle))} accessibilityLabel="Open your public profile">
+              <Text variant="caption" className="text-[12.5px] text-ink underline">{publicProfileUrl(me.handle).replace('https://', '')}</Text>
+            </PressableScale>
+          ) : publicProfile ? <Text variant="caption" className="text-[12.5px]">Save changes to switch it on. Your link will be {publicProfileUrl(normalizeHandle(handle) || me.handle).replace('https://', '')}</Text> : null}
+        </View>
         <Field label="Headline" help="Your role or focus in a few words." value={headline} onChangeText={setHeadline} placeholder="e.g. Full-stack engineer" maxLength={60} />
         <Field label="Bio" help="What you build, and what you are looking for." multiline value={bio} onChangeText={setBio} maxLength={280} counter={280} />
 

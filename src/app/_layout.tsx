@@ -137,10 +137,15 @@ function Navigator() {
         <Stack.Screen name="edit-profile" options={{ presentation: 'modal' }} />
         <Stack.Screen name="github-linked" options={{ animation: 'none' }} />
         <Stack.Screen name="chat/[id]" />
+        <Stack.Screen name="admin" />
+        <Stack.Screen name="invites" />
       </Stack.Protected>
       {/* Reachable signed in or out: the reset email link lands here. */}
       <Stack.Screen name="reset-password" options={{ animation: 'fade' }} />
       <Stack.Screen name="legal/[doc]" />
+      {/* Public, opt-in pages (migration 058): open signed in or out. */}
+      <Stack.Screen name="b/[handle]" />
+      <Stack.Screen name="built/[id]" />
       <Stack.Protected guard={!session}>
         <Stack.Screen name="(auth)/welcome" />
         <Stack.Screen name="(auth)/sign-in" />

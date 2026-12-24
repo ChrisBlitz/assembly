@@ -245,6 +245,7 @@ export async function updateProfile(patch: Partial<User>): Promise<void> {
   if ('github' in patch) row.github = patch.github ?? null;
   if ('communication' in patch) row.communication = patch.communication ?? '';
   if ('figma' in patch) row.figma = patch.figma?.trim() || null;
+  if (patch.publicProfile !== undefined) row.public_profile = patch.publicProfile;
   if (patch.featuredRepos !== undefined) row.featured_repos = patch.featuredRepos.slice(0, 3);
   const { error } = await supabase.from('profiles').update(row).eq('id', id);
   if (error && isHandleTakenError(error)) throw new Error('That handle is already taken. Try another.');
@@ -347,6 +348,12 @@ export async function publishProject(projectId: string): Promise<void> {
 /** Archive (or bring back) a project: hidden from Discover and closed to applications, but kept for the team's record. */
 export async function setArchived(projectId: string, archived: boolean): Promise<void> {
   const { error } = await supabase.from('projects').update({ archived_at: archived ? new Date().toISOString() : null }).eq('id', projectId);
+  if (error) throw toError(error);
+}
+
+/** The founder of a shipped project makes its showcase public (anyone with the link) or private again. */
+export async function setPublicShowcase(projectId: string, on: boolean): Promise<void> {
+  const { error } = await supabase.from('projects').update({ public_showcase: on }).eq('id', projectId);
   if (error) throw toError(error);
 }
 
