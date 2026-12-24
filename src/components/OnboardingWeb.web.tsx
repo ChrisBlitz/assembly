@@ -65,6 +65,7 @@ const canon = (pool: string[], v: string) => pool.find((x) => x.toLowerCase() ==
 const tidy = (v: string) => v.trim().replace(/\s+/g, ' ');
 const MAX_PICKS = 20;
 import { resolveTag, tagSuggestions, type TagKind } from '@/lib/tagCheck';
+import { HANDLE_MAX, handleProblem, normalizeHandle } from '@/lib/handle';
 import { suggestTag } from '@/lib/suggestTag';
 import { MAJORS, UNIVERSITIES, expandAbbreviation, loadUniversities, suggest } from '@/lib/education';
 const STEP_KEY = 'assembly.onboarding.step';
@@ -191,6 +192,7 @@ export function OnboardingWeb() {
   const [interests, setInterests] = useState<string[]>(me.interests);
   const [iq, setIq] = useState('');
   const [headline, setHeadline] = useState(me.headline ?? '');
+  const [handle, setHandle] = useState(me.handle ?? ''); const [handleErr, setHandleErr] = useState<string | null>(null);
   const [bio, setBio] = useState(me.bio ?? '');
   const [busy, setBusy] = useState(false);
   const [zone, setZone] = useState<string | undefined>(me.timezone ?? deviceTimezone());
@@ -247,12 +249,15 @@ export function OnboardingWeb() {
   const gh = useGithubAccount(me.id);
   const githubOn = useGithubCapability('connect'); const githubVerify = useGithubCapability('verify'); const githubSync = useGithubCapability('sync');   // off: the step stays (so the flow and numbering are unchanged) but says plainly there is nothing to connect yet
   const save = async () => {
+    const newHandle = normalizeHandle(handle);
+    const hp = newHandle !== me.handle ? handleProblem(newHandle) : null;
+    if (hp) { warn(); setHandleErr(hp); return; }
     setBusy(true);
     try {
-      await actions.updateMe({ interests: interests as Category[], skills, timezone: zone ?? me.timezone, country: COUNTRIES.find((c) => c.name.toLowerCase() === country.trim().toLowerCase())?.name, languages: languages.length ? languages : ['English'], university: university.trim(), degree: degree.trim(), experience: level, weeklyHours: hours, headline: headline.trim(), bio: bio.trim() });
+      await actions.updateMe({ ...(newHandle !== me.handle ? { handle: newHandle } : {}), interests: interests as Category[], skills, timezone: zone ?? me.timezone, country: COUNTRIES.find((c) => c.name.toLowerCase() === country.trim().toLowerCase())?.name, languages: languages.length ? languages : ['English'], university: university.trim(), degree: degree.trim(), experience: level, weeklyHours: hours, headline: headline.trim(), bio: bio.trim() });
       dirty.current = false;
       go(6);
-    } catch (e) { warn(); Alert.alert('Couldn’t save', friendlyMessage(e)); } finally { setBusy(false); }
+    } catch (e) { warn(); const m = friendlyMessage(e); if (/handle is already taken/i.test(m)) setHandleErr(m); else Alert.alert('Couldn’t save', m); } finally { setBusy(false); }
   };
   const finish = async (target?: string) => {
     setBusy(true);
@@ -360,6 +365,12 @@ export function OnboardingWeb() {
 
           {step === 5 ? (<>
             <Title n={6}>Tell teams who you are</Title>
+            <View style={{ gap: 6 }}>
+              <Tx s={13} w={500}>Your handle</Tx>
+              <Tx s={12.5} tone="ink3">Your @name on Assembly. We started you with one from your email address; change it if you like. Letters, numbers and _ only.</Tx>
+              <FocusInput value={handle} onChangeText={(v) => { setHandle(v.replace(/\s/g, '')); setHandleErr(null); }} maxLength={HANDLE_MAX + 1} autoCapitalize="none" autoCorrect={false} placeholderTextColor={colors.faint} accessibilityLabel="Your handle" style={{ height: 44, borderWidth: 1, borderColor: handleErr ? colors.danger : WEB_EXTRA.borderStrong, borderRadius: 10, backgroundColor: colors.surface, paddingHorizontal: 16, fontFamily: 'Geist_400Regular', fontSize: 15, color: colors.ink } as never} />
+              {handleErr ? <View accessibilityRole="alert"><Tx s={13} tone="red">{handleErr}</Tx></View> : null}
+            </View>
             <View style={{ gap: 6 }}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><Tx s={13} w={500}>Headline</Tx><Meta>Optional · {headline.length}/80</Meta></View>
               <Tx s={12.5} tone="ink3">Your role or focus in a few words.</Tx>

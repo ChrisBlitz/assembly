@@ -1,3 +1,4 @@
+import { isHandleTakenError } from '@/lib/handle';
 import type { Application, DecisionStatus, HighlightedWork, PastProject, Project, ProjectInput, UpdateKind, User } from '@/types';
 import type { ApplicationRow, ProfileRow, ProjectRow } from '@/types/database';
 import { toError } from '@/lib/errors';
@@ -226,6 +227,7 @@ export async function updateProfile(patch: Partial<User>): Promise<void> {
   const id = await currentUserId();
   const row: Record<string, unknown> = {};
   if (patch.name !== undefined) row.name = patch.name;
+  if (patch.handle !== undefined) row.handle = patch.handle;
   if (patch.headline !== undefined) row.headline = patch.headline;
   if (patch.bio !== undefined) row.bio = patch.bio;
   if (patch.weeklyHours !== undefined) row.weekly_hours = patch.weeklyHours;
@@ -245,6 +247,7 @@ export async function updateProfile(patch: Partial<User>): Promise<void> {
   if ('figma' in patch) row.figma = patch.figma?.trim() || null;
   if (patch.featuredRepos !== undefined) row.featured_repos = patch.featuredRepos.slice(0, 3);
   const { error } = await supabase.from('profiles').update(row).eq('id', id);
+  if (error && isHandleTakenError(error)) throw new Error('That handle is already taken. Try another.');
   if (error) throw toError(error);
 }
 

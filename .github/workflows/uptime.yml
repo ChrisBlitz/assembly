@@ -1,0 +1,31 @@
+# Uptime check: every 30 minutes GitHub opens the live site and checks the Supabase backend (read-only, signed out).
+# If anything is down twice in a row, the run fails and GitHub emails you (Settings > Notifications > Actions: "Failed workflows only").
+# Cost: about 1 minute per run, about 1,450 of the 2,000 free minutes a month for a private repository.
+name: Uptime check
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch: {}
+permissions:
+  contents: read
+concurrency:
+  group: uptime
+  cancel-in-progress: true
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/monitor
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check the site and the backend
+        env:
+          SITE_URL: https://www.assemblyapp.dev
+          SUPABASE_URL: https://alyvuuhcvqyugnphvton.supabase.co
+          # The PUBLIC publishable key: it is already inside the website every visitor downloads. Not a secret.
+          SUPABASE_PUBLISHABLE_KEY: sb_publishable_IRwT_sy5sWoGV7avlJjq_Q_ITOX2G8k
+        run: node scripts/monitor/uptime.mjs

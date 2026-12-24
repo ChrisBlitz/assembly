@@ -1,5 +1,5 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { Rocket, Search, SearchX, SlidersHorizontal, X } from 'lucide-react-native';
+import { Search, SearchX, SlidersHorizontal, X } from 'lucide-react-native';
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { FlatList, RefreshControl, ScrollView, TextInput, View, type ListRenderItemInfo } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
@@ -307,7 +307,7 @@ export default function Discover() {
         ) : undefined}
         ListEmptyComponent={
           projects.filter((p) => p.ownerId !== me.id).length === 0 ? (
-            <EmptyState icon={Rocket} title="No projects yet" body="Be the first to publish one and start finding teammates." actionLabel="Create a project" onAction={() => router.navigate('/create')} />
+            <EmptyState title="No projects yet" body="Be the first to publish one and start finding teammates." actionLabel="Create a project" onAction={() => router.navigate('/create')} />
           ) : (
             wide ? (
               <DiscoverEmpty searching={searching} query={deferred} rescues={rescues} suggestions={rescues.length === 0 ? suggestions : []} onClear={clearFilters}

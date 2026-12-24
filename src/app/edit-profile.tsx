@@ -1,4 +1,6 @@
 import { resolveTag, tagSuggestions } from '@/lib/tagCheck';
+import { useIsAdmin } from '@/lib/admin';
+import { HANDLE_MAX, handleProblem, normalizeHandle } from '@/lib/handle';
 import { TagSuggest } from '@/components/TagSuggest';
 import { MAJORS, UNIVERSITIES, expandAbbreviation, loadUniversities, suggest } from '@/lib/education';
 import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
@@ -67,6 +69,7 @@ export default function EditProfile() {
   const sections = useRef<Record<string, number>>({});
   const me = useStore((s) => s.me);
   const [name, setName] = useState(me.name);
+  const [handle, setHandle] = useState(me.handle);
   const [headline, setHeadline] = useState(me.headline);
   const [bio, setBio] = useState(me.bio);
   const [github, setGithub] = useState(me.github ?? '');
@@ -126,18 +129,19 @@ export default function EditProfile() {
 
   const dirty = useMemo(
     () =>
-      name !== me.name || headline !== me.headline || bio !== me.bio || github !== (me.github ?? '') || figma !== (me.figma ?? '') ||
+      name !== me.name || normalizeHandle(handle) !== me.handle || headline !== me.headline || bio !== me.bio || github !== (me.github ?? '') || figma !== (me.figma ?? '') ||
       hours !== me.weeklyHours || experience !== me.experience || hue !== me.hue ||
       skills.join('|') !== me.skills.join('|') || interests.join('|') !== me.interests.join('|') ||
       country !== (me.country ?? '') || timezone !== (me.timezone ?? deviceTimezone() ?? '') || languages.join('|') !== me.languages.join('|') ||
       university !== me.university || degree !== me.degree || communication !== (me.communication ?? ''),
-    [communication, name, headline, bio, github, figma, hours, experience, hue, skills, interests, country, timezone, languages, university, degree, me],
+    [communication, name, handle, headline, bio, github, figma, hours, experience, hue, skills, interests, country, timezone, languages, university, degree, me],
   );
 
   const [allUnis, setAllUnis] = useState(UNIVERSITIES);
   useEffect(() => { let on = true; loadUniversities().then((l) => { if (on) setAllUnis(l); }); return () => { on = false; }; }, []);
   const uniHits = useMemo(() => { const v = university.trim(); return v && !allUnis.some(([n]) => n.toLowerCase() === v.toLowerCase()) ? suggest(allUnis, v) : []; }, [university, allUnis]);
   const degreeHits = useMemo(() => { const v = degree.trim(); return v && !MAJORS.some(([n]) => n.toLowerCase() === v.toLowerCase()) ? suggest(MAJORS, v) : []; }, [degree]);
+  const { isAdmin } = useIsAdmin();
   const [skillErr, setSkillErr] = useState<{ reason: string; suggestable?: boolean } | null>(null);
   const skillHits = useMemo(() => tagSuggestions('skill', skillInput.replace(/,$/, ''), skills, skills), [skillInput, skills]);
   const addSkill = (pick?: string) => {
@@ -176,6 +180,8 @@ export default function EditProfile() {
     if (busy) return;
     const e: Record<string, string> = {};
     if (name.trim().length < 2) e.name = 'Enter your name.';
+    const newHandle = normalizeHandle(handle);
+    if (newHandle !== me.handle) { const hp = handleProblem(newHandle); if (hp) e.handle = hp; }
     if (github.trim() && !githubUsername(github)) e.github = 'Enter a GitHub username or profile link.';
     setErrors(e);
     if (Object.keys(e).length) { warn(); return; }
@@ -184,6 +190,7 @@ export default function EditProfile() {
     setBusy(true);
     try {
       await actions.updateMe({
+        ...(newHandle !== me.handle ? { handle: newHandle } : {}),
         name: name.trim(), headline: headline.trim(), bio: bio.trim(), weeklyHours: hours,
         experience, hue, skills, interests, github: user ? `github.com/${user}` : undefined, figma: figma.trim(),
         country, timezone, languages, university: university.trim(), degree: degree.trim(), communication,
@@ -192,7 +199,9 @@ export default function EditProfile() {
       router.back();
     } catch (err) {
       warn();
-      Alert.alert('Couldn’t save', friendlyMessage(err));
+      const msg = friendlyMessage(err);
+      if (/handle is already taken/i.test(msg)) setErrors({ handle: msg });
+      else Alert.alert('Couldn’t save', msg);
     } finally {
       setBusy(false);
     }
@@ -230,6 +239,14 @@ export default function EditProfile() {
       ) : null}
       <SectionCtx.Provider value={(name, y) => { sections.current[name] = y; }}>
       <ScrollView ref={scroller} style={{ flex: 1 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={[{ padding: 20, gap: 22, paddingBottom: 40 }, roomy ? { paddingHorizontal: 0, maxWidth: 820 } : head]}>
+        {isAdmin ? (
+          <PressableScale to={0.99} haptic={false} onPress={() => router.push('/admin' as never)} accessibilityLabel="Open admin: reports and error log">
+            <View className="flex-row items-center justify-between rounded-xl border border-line bg-surface px-4 py-3">
+              <View><Text variant="strong" className="text-[14px]">Admin</Text><Text variant="caption" className="text-[12.5px]">Reports and the error log (only you see this)</Text></View>
+              <Text variant="strong" className="text-[13px]">Open</Text>
+            </View>
+          </PressableScale>
+        ) : null}
         {/* Photo */}
         <View className="flex-row items-center gap-4">
           <PressableScale onPress={pickPhoto} to={0.96} accessibilityLabel="Change profile photo">
@@ -265,6 +282,7 @@ export default function EditProfile() {
         </View>
 
         <Field label="Name" value={name} onChangeText={setName} error={errors.name} maxLength={50} />
+        <Field label="Handle" help="Your @name on Assembly. Letters, numbers and _ only, 3 to 20 characters. People can find you by it." value={handle} onChangeText={(v) => { setHandle(v.replace(/\s/g, '')); if (errors.handle) setErrors((x) => ({ ...x, handle: '' })); }} autoCapitalize="none" autoCorrect={false} maxLength={HANDLE_MAX + 1} error={errors.handle || undefined} />
         <Field label="Headline" help="Your role or focus in a few words." value={headline} onChangeText={setHeadline} placeholder="e.g. Full-stack engineer" maxLength={60} />
         <Field label="Bio" help="What you build, and what you are looking for." multiline value={bio} onChangeText={setBio} maxLength={280} counter={280} />
 
