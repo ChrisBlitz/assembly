@@ -1,0 +1,23 @@
+WHAT THIS BACKUP DOES NOT CONTAIN (and no database export can)
+
+Secrets and keys
+  - Edge Function secrets (GITHUB_TOKEN, EMBED_SWEEP_SECRET, ALLOWED_ORIGINS...). Names are listed by `supabase secrets list`; the values are
+    write-only. Keep your own copy in a password manager.
+  - Vault secrets (for example embed_sweep_secret). Keep your own copy.
+  - API keys and JWT secrets. A new project gets new ones.
+  - The GitHub OAuth app's client secret. Keep your own copy (or generate a new one).
+
+Dashboard settings (take screenshots or write them down)
+  - Authentication: providers (GitHub), Site URL, redirect URLs, email templates, SMTP settings, rate limits, CAPTCHA, "Confirm email".
+  - Extensions you enabled in the dashboard, Realtime settings, API settings, network restrictions, custom domains.
+  - Edge Function code (it is in the git repository) and their deployment state.
+
+Things the export cannot restore faithfully
+  - Active sessions and refresh tokens: everyone has to sign in again.
+  - Auth: only users and identities are saved. Multi-factor settings are not (the app does not use them).
+  - Storage files: only saved when you used --files; private files need the service key for that run.
+  - Scheduled jobs (pg_cron) are listed in cron.tsv but recreated by the migrations and docs, not by restoring this file.
+  - Push notification tokens are included in public.dump; they may be stale after a long gap.
+
+The restore does NOT use schema.sql. The structure comes from the migrations (supabase/migrations), which are tested; schema.sql is kept so
+you can compare it with a restored project and spot drift.

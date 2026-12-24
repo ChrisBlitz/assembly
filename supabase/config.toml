@@ -1,0 +1,8 @@
+# Supabase CLI settings for this repository. Only function settings are used for deployment.
+project_id = "assembly"
+
+# `embed` authenticates every caller itself: a signed-in user's token (checked with Supabase Auth) or the sweep secret.
+# The gateway's JWT check is switched off for it so the scheduled sweep does not depend on the project's API-key format.
+# `github-verify` and `github-activity` keep the default (the gateway also checks the signed-in user's JWT).
+[functions.embed]
+verify_jwt = false
