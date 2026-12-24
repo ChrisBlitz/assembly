@@ -7,7 +7,7 @@
  * Before launch, fill in the two values below. While they are empty the pages show no operator name and no contact line
  * (rather than a placeholder), and `legalLaunchBlockers()` lists what is still missing.
  */
-export const OPERATOR_NAME = '';   // CONFIRM: the real person or organisation that runs Assembly
+export const OPERATOR_NAME = 'Krish Parapoil';   // the individual who runs Assembly, as given by the owner on 24 Dec 2026
 export const SUPPORT_EMAIL = 'support@assemblyapp.dev';   // CONFIRM: Porkbun forwarding exists, but inbound delivery has NOT been tested yet; test it before launch
 export const LEGAL_UPDATED = 'December 2026';
 
