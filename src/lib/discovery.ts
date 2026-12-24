@@ -1,3 +1,4 @@
+import { isListed } from '@/lib/projectState';
 import { overlapHours } from '@/lib/geo';
 import type { Project, Role, User } from '@/types';
 import type { Application } from '@/types';
@@ -19,7 +20,7 @@ export function trendingScore(p: Project): number {
 export function similarProjects(p: Project, all: Project[], limit = 3): Project[] {
   const tech = new Set(p.techStack.map(norm));
   return all
-    .filter((x) => x.id !== p.id && x.lifecycle === 'active')
+    .filter((x) => x.id !== p.id && x.lifecycle === 'active' && isListed(x))
     .map((x) => ({
       x,
       s: (x.category === p.category ? 3 : 0) + x.techStack.filter((t) => tech.has(norm(t))).length * 2 + (x.country && x.country === p.country ? 1 : 0) + (x.stage === p.stage ? 0.5 : 0),

@@ -86,7 +86,7 @@ const projectRow = (i: ProjectInput) => ({
 
 export async function createProject(input: ProjectInput): Promise<{ id: string; name: string; roleCount: number; milestoneCount: number }> {
   const ownerId = await currentUserId();
-  const res = await supabase.from('projects').insert({ owner_id: ownerId, ...projectRow(input) }).select('id').single();
+  const res = await supabase.from('projects').insert({ owner_id: ownerId, ...projectRow(input), ...(input.draft ? { published_at: null } : {}) }).select('id').single();
   const { id } = unwrap<{ id: string }>(res as never);
 
   if (input.roles.length) {
@@ -336,6 +336,27 @@ export const updateShowcase = (projectId: string, note: string, built: string) =
 export async function setRecruiting(projectId: string, recruiting: boolean): Promise<void> {
   const { error } = await supabase.from('projects').update({ recruiting, last_activity_at: new Date().toISOString() }).eq('id', projectId);
   if (error) throw toError(error);
+}
+
+/** Publish a draft: it becomes visible and open to applications (the database sets the time). */
+export async function publishProject(projectId: string): Promise<void> {
+  const { error } = await supabase.from('projects').update({ published_at: new Date().toISOString(), last_activity_at: new Date().toISOString() }).eq('id', projectId);
+  if (error) throw toError(error);
+}
+
+/** Archive (or bring back) a project: hidden from Discover and closed to applications, but kept for the team's record. */
+export async function setArchived(projectId: string, archived: boolean): Promise<void> {
+  const { error } = await supabase.from('projects').update({ archived_at: archived ? new Date().toISOString() : null }).eq('id', projectId);
+  if (error) throw toError(error);
+}
+
+/** The founder renames a teammate's role on the team (the database allows only the owner). */
+export async function setMemberRoleTitle(projectId: string, userId: string, title: string): Promise<void> {
+  const t = title.trim();
+  if (t.length < 2 || t.length > 40) throw new Error('A role title needs 2 to 40 characters.');
+  const { data, error } = await supabase.from('project_members').update({ role_title: t }).eq('project_id', projectId).eq('user_id', userId).select('user_id');
+  if (error) throw toError(error);
+  if (!data?.length) throw new Error('Only the founder can change role titles.');
 }
 
 export async function setProjectCover(projectId: string, coverUrl: string | null): Promise<void> {

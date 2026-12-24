@@ -241,7 +241,11 @@ check('I1 registering creates a profile with a handle, a name and a colour', p1?
 check('I2 a second person with the same email prefix gets a different handle', (await signup('new.person@other.org', { name: 'Another' })).handle !== 'newperson');
 const p3 = await signup('a'.repeat(60) + '@example.com', { name: 'N'.repeat(500) });
 check('I3 a very long email and a 500-character name do not break sign-up (they are shortened)', !p3.err && p3.name.length === 100 && p3.handle.length <= 44, p3.err);
-check('I4 a missing name falls back to the email prefix', (await signup('only.email@example.com', {})).name === 'Onlyemail');
+{ // Since proposed migration 056 a missing name is "New builder" (the email is never used); before it, the email prefix.
+  const new056 = (await su(`select pg_get_functiondef('public.handle_new_user'::regproc) d`))[0].d.includes('New builder');
+  const nm = (await signup('only.email@example.com', {})).name;
+  check(new056 ? 'I4 a missing name becomes "New builder", never the email address (056)' : 'I4 a missing name falls back to the email prefix', new056 ? nm === 'New builder' : nm === 'Onlyemail', nm);
+}
 const p5 = await signup('weird@example.com', { name: '  ', hue: 'abc', handle: "x'; drop table profiles;--" });
 check('I5 nonsense sign-up metadata (bad hue, whitespace name, hostile handle) still creates a safe profile', !p5.err && p5.hue >= 0 && p5.hue <= 360 && /^[a-z0-9_]+$/.test(p5.handle) && p5.name.length > 0, p5.err);
 check('I6 an out-of-range hue is replaced, not rejected', !(await signup('hue@example.com', { name: 'H', hue: '999' })).err);

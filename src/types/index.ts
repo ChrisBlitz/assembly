@@ -152,6 +152,10 @@ export interface Project {
   /** A link to a demo video (YouTube, Loom, Vimeo…). Needs migration 018. */
   demoVideoUrl?: string;
   lifecycle: Lifecycle;
+  /** A draft: only its owner sees it, nobody can apply (migration 056). Older databases: always false. */
+  isDraft?: boolean;
+  /** Set when the owner archived it: hidden from Discover, kept for the record, closed to applications (migration 056). */
+  archivedAt?: string;
   dormantSince?: string;
   shippedAt?: string;
   shippedNote?: string;
@@ -303,6 +307,8 @@ export interface MilestoneInput {
 }
 
 export interface ProjectInput {
+  /** Save as a draft (not published). Needs migration 056. */
+  draft?: boolean;
   name: string;
   tagline: string;
   description: string;

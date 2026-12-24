@@ -1,3 +1,4 @@
+import { isListed } from '@/lib/projectState';
 import { updateStreak } from '@/lib/discovery';
 import { projectHealth } from '@/lib/health';
 import { momentum } from '@/lib/momentum';
@@ -192,7 +193,8 @@ export const matchLabel = (score: number): MatchLabel => (score >= 70 ? 'Great m
  * Score every project and order them: projects you can join first; then by the match % (strictly); at the same % by the nudges;
  * then a stable daily shuffle among exact equals so identical projects don't always lead; then the most recently active.
  */
-export function rankProjects(projects: Project[], me: User, applications: Application[], signals: Signals = {}) {
+export function rankProjects(allProjects: Project[], me: User, applications: Application[], signals: Signals = {}) {
+  const projects = allProjects.filter(isListed);   // drafts and archived projects are never recommended
   const myApps = applications.filter((a) => a.applicantId === me.id);
   const scores = new Map<string, Recommendation>();
   const withIndex: Signals = { ...signals, index: signals.index ?? buildIndex(projects) };

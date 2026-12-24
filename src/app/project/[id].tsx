@@ -37,6 +37,8 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import { Text } from '@/components/ui/Text';
 import { UnderlineTabs } from '@/components/ui/UnderlineTabs';
 import { similarProjects, suggestTeammates } from '@/lib/discovery';
+import { takesApplications } from '@/lib/projectState';
+import { ProjectStateBanner } from '@/components/ProjectStateBanner';
 import { HealthBadge } from '@/components/HealthBadge';
 import { ProjectTimeline } from '@/components/ProjectTimeline';
 import { UpdateReplies } from '@/components/discussion/UpdateReplies';
@@ -74,6 +76,7 @@ export default function ProjectDetail() {
   const users = useStore((s) => s.users);
   const me = useStore((s) => s.me);
   const applications = useStore((s) => s.applications);
+  const [stateBusy, setStateBusy] = useState(false);
   const [tab, setTab] = useState<Tab>(tabParam === 'updates' || tabParam === 'progress' ? tabParam : 'overview');
   const [updateOpen, setUpdateOpen] = useState(false);
   const [shipOpen, setShipOpen] = useState(false);
@@ -119,7 +122,7 @@ export default function ProjectDetail() {
   const closed = !project.recruiting;
   const openRoles = project.roles.filter((r) => !r.filled);
   const myLive = applications.filter((a) => a.projectId === project.id && a.applicantId === me.id && a.status !== 'expired');
-  const applyable = dormant || closed || isMember ? [] : openRoles.filter((r) => !myLive.some((a) => a.roleId === r.id));
+  const applyable = dormant || closed || isMember || !takesApplications(project) ? [] : openRoles.filter((r) => !myLive.some((a) => a.roleId === r.id));
   const started = timeAgo(project.createdAt).replace(' ago', '');
   // Vouching opens once the project completes a milestone (or ships) and both people have been on it a day — same rule the database enforces.
   const DAY = 86_400_000;
@@ -138,12 +141,25 @@ export default function ProjectDetail() {
   const run = (job: Promise<unknown>, ok?: string) => job.then(() => ok && toast.show({ title: ok })).catch((e) => { warn(); Alert.alert('Something went wrong', friendlyMessage(e)); });
   const toggleMilestone = (mid: string, done: boolean) => run(actions.setMilestoneDone(project.id, mid, done));
 
+  const publish = () => Alert.alert(`Publish ${project.name}?`, 'It appears in Discover and people can apply to your roles.', [
+    { text: 'Not yet', style: 'cancel' },
+    { text: 'Publish', onPress: () => { setStateBusy(true); run(actions.publishProject(project.id), 'Published: people can find it now').finally(() => setStateBusy(false)); } },
+  ]);
+  const archive = () => Alert.alert(`Archive ${project.name}?`, 'It leaves Discover and closes to new applications. The team keeps the workspace and its record, and you can un-archive it later.', [
+    { text: 'Keep it', style: 'cancel' },
+    { text: 'Archive', style: 'destructive', onPress: () => run(actions.setArchived(project.id, true), 'Project archived') },
+  ]);
+  const stateBanner = <ProjectStateBanner project={project} isOwner={isOwner} busy={stateBusy} onPublish={publish} onUnarchive={() => run(actions.setArchived(project.id, false), 'Project un-archived')} />;
+
   const menu = () =>
     Alert.alert(project.name, undefined, [
       { text: 'Share', onPress: () => Share.share({ message: `Check out “${project.name}” on Assembly — ${project.tagline}` }).catch(() => {}) },
       ...(isOwner ? [
         { text: 'Edit project', onPress: () => router.push(`/edit-project/${project.id}`) },
-        ...(!project.shippedAt ? [{ text: 'Mark as shipped', onPress: () => setShipOpen(true) }] : []),
+        ...(project.isDraft ? [{ text: 'Publish project', onPress: publish }] : []),
+        ...(!project.shippedAt && !project.isDraft && !project.archivedAt ? [{ text: 'Mark as shipped', onPress: () => setShipOpen(true) }] : []),
+        ...(!project.isDraft && !project.archivedAt ? [{ text: 'Archive project', onPress: archive }] : []),
+        ...(project.archivedAt ? [{ text: 'Un-archive project', onPress: () => run(actions.setArchived(project.id, false), 'Project un-archived') }] : []),
         { text: closed ? 'Reopen recruitment' : 'Close recruitment', onPress: () => run(actions.setRecruiting(project.id, closed), closed ? 'Recruitment reopened' : 'Recruitment closed') },
       ] : []),
       ...(!isOwner ? [{ text: 'Report project', style: 'destructive' as const, onPress: () => setReportOpen(true) }] : []),
@@ -187,6 +203,7 @@ export default function ProjectDetail() {
     const sorted = [...announcements, ...regular];
     return (
       <View className="flex-1 bg-bg" onLayout={from === 'card' ? () => markProjectPageReady(project.id) : undefined}>
+        {project.isDraft || project.archivedAt ? <View style={{ paddingHorizontal: 32, paddingTop: 16 }}>{stateBanner}</View> : null}
         <ProjectWeb
           project={project} owner={owner} users={users} me={me} isOwner={isOwner} isMember={isMember} dormant={dormant} closed={closed} applyable={applyable} myLive={myLive} similar={similar} updates={sorted}
           vouchState={vouchState} onVouch={setVouchTarget} onManage={manageMember} onMenu={menu}
@@ -236,6 +253,7 @@ export default function ProjectDetail() {
         })()}
 
         <View className="px-5 pt-4">
+          {project.isDraft || project.archivedAt ? <View className="mb-4">{stateBanner}</View> : null}
           <ProjectIntro project={project} />
 
           {project.shippedAt ? (

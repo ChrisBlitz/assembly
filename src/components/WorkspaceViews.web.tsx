@@ -1,6 +1,7 @@
 import { AlertTriangle, Clock, Plus } from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
-import { ScrollView, View } from 'react-native';
+import { ScrollView, TextInput, View } from 'react-native';
+import { actions } from '@/lib/store';
 import { router, useGlobalSearchParams } from 'expo-router';
 import { Pressable } from 'react-native';
 import { TaskSheet, type TaskTarget } from '@/components/roadmap/TaskSheet';
@@ -324,6 +325,15 @@ function TeamPage({ project, users, rows, ctx, isOwner, onChanged }: Props) {
     ]);
   };
   const open = project.roles.filter((r) => !r.filled);
+  // The founder renames a teammate's role (e.g. "Frontend" to "Frontend Lead"). The database allows only the owner.
+  const [editing, setEditing] = useState<string | null>(null); const [titleDraft, setTitleDraft] = useState(''); const [titleErr, setTitleErr] = useState<string | null>(null);
+  const saveTitle = async (uid: string) => {
+    const t = titleDraft.trim();
+    if (t.length < 2 || t.length > 40) { setTitleErr('Use 2 to 40 characters.'); return; }
+    setBusy(uid);
+    try { await actions.setMemberRoleTitle(project.id, uid, t); await onChanged(); setEditing(null); setTitleErr(null); }
+    catch (e) { setTitleErr(friendlyMessage(e)); } finally { setBusy(null); }
+  };
   return (
     <View style={{ flexDirection: 'row', gap: 24, alignItems: 'flex-start' }}>
       <View style={{ width: 400, flexShrink: 0, gap: 16 }}>
@@ -345,6 +355,14 @@ function TeamPage({ project, users, rows, ctx, isOwner, onChanged }: Props) {
                     <Chip tone={m.health === 'active' ? 'shp' : m.health === 'warning' ? 'bld' : 'flat'}>{h.label}</Chip>
                     <Tx s={13} tone="ink2">{m.missedStreak > 0 ? `No check-in for ${m.missedStreak} ${m.missedStreak === 1 ? 'week' : 'weeks'}` : m.lastCheckinAt ? `Checked in ${short(m.lastCheckinAt)}` : 'No check-in yet'}</Tx>
                   </View>
+                  {isOwner && editing === m.userId ? (
+                    <View style={{ gap: 6 }}>
+                      <TextInput value={titleDraft} onChangeText={(v) => { setTitleDraft(v); setTitleErr(null); }} maxLength={40} autoFocus accessibilityLabel={`Role title for ${name}`} onSubmitEditing={() => saveTitle(m.userId)}
+                        style={{ height: 34, borderWidth: 1, borderColor: titleErr ? colors.danger : WEB_EXTRA.borderStrong, borderRadius: 8, paddingHorizontal: 10, fontSize: 13.5, color: colors.ink, backgroundColor: colors.surface }} />
+                      {titleErr ? <Tx s={12.5} tone="red">{titleErr}</Tx> : null}
+                      <View style={{ flexDirection: 'row', gap: 8 }}><Btn size="sm" kind="primary" disabled={busy !== null} onPress={() => saveTitle(m.userId)}>Save title</Btn><Btn size="sm" onPress={() => { setEditing(null); setTitleErr(null); }}>Cancel</Btn></View>
+                    </View>
+                  ) : isOwner ? <View style={{ flexDirection: 'row' }}><Pressable accessibilityRole="button" accessibilityLabel={`Change ${name}’s role title`} onPress={() => { setEditing(m.userId); setTitleDraft(m.roleTitle ?? ''); setTitleErr(null); }}><Tx s={12.5} tone="ink3" style={{ textDecorationLine: 'underline' }}>Change title</Tx></Pressable></View> : null}
                   {isOwner && m.userId !== ctx.meId && m.health === 'warning' ? <View style={{ flexDirection: 'row' }}><Btn size="sm" onPress={() => router.push(`/chat/${m.userId}`)}>Send a nudge</Btn></View> : null}
                   {isOwner && m.userId !== ctx.meId && m.health === 'flagged' ? <View style={{ flexDirection: 'row', gap: 8 }}><Btn size="sm" disabled={busy !== null} onPress={() => act(m, 'reinstate', name.split(' ')[0])}>Reinstate</Btn><Btn size="sm" disabled={busy !== null} onPress={() => act(m, 'reopen', name.split(' ')[0])}>Reopen role</Btn></View> : null}
                 </View>

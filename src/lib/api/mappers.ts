@@ -75,6 +75,8 @@ export const toProject = (r: ProjectRow): Project => ({
   sprintNumber: r.sprint_number ?? undefined,
   sprintStartedAt: r.sprint_started_at ?? undefined,
   lifecycle: r.lifecycle ?? 'active',
+  isDraft: 'published_at' in r ? r.published_at == null : false,
+  archivedAt: r.archived_at ?? undefined,
   dormantSince: r.dormant_since ?? undefined,
   shippedAt: r.shipped_at ?? undefined,
   shippedNote: r.shipped_note ?? undefined,

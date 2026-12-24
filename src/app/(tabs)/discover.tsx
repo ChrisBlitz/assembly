@@ -17,6 +17,7 @@ import { friendlyMessage } from '@/lib/errors';
 import { activeFilterCount, clearFilters, matchesFilters, rememberSearch, setFilters, TIMES, useExploreFilters } from '@/lib/exploreFilters';
 import { select } from '@/lib/haptics';
 import { hasProfileSignal, matchLabel, rankProjects } from '@/lib/recommend';
+import { isListed } from '@/lib/projectState';
 import { roleFamily } from '@/lib/roles';
 import { useRecent, useSaved } from '@/lib/saved';
 import { useBlocks } from '@/lib/safety';
@@ -39,7 +40,8 @@ import { CATEGORIES } from '@/lib/categories';
 /** Discover: title, search, category pills, then projects sorted by match. */
 export default function Discover() {
   const insets = useSafeAreaInsets();
-  const projects = useStore((s) => s.projects);
+  const allProjects = useStore((s) => s.projects);
+  const projects = useMemo(() => allProjects.filter(isListed), [allProjects]);   // no drafts, no archived projects
   const me = useStore((s) => s.me);
   const users = useStore((s) => s.users);
   const applications = useStore((s) => s.applications);

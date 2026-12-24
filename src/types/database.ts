@@ -73,6 +73,8 @@ export interface ProjectRow {
   lifecycle?: Lifecycle;
   dormant_since?: string | null;
   shipped_at?: string | null;
+  published_at?: string | null;
+  archived_at?: string | null;
   shipped_note?: string | null;
   shipped_built?: string | null;
   location?: string | null;

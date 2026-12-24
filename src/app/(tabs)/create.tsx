@@ -120,7 +120,7 @@ export default function Create() {
   const [roadmapTouched, setRoadmapTouched] = useState(false);
   const [kind, setKind] = useState<SoftwareKind>();
   const [busy, setBusy] = useState(false);
-  const [created, setCreated] = useState<{ id: string; name: string } | null>(null);
+  const [created, setCreated] = useState<{ id: string; name: string; draft?: boolean } | null>(null);
   const [tpl, setTpl] = useState<ProjectTemplate | null>(null);
   const [tech, setTech] = useState<string[]>([]);
   const [techInput, setTechInput] = useState('');
@@ -272,7 +272,7 @@ export default function Create() {
   const back = () => { if (step === 1 && visionTab === 1) { setVisionTab(0); scrollRef.current?.scrollTo?.({ y: 0, animated: false }); return; } if (step > 0) goTo(step - 1); else router.navigate('/'); };
   const edit = (to: number, sub?: number) => { setFromReview(true); setVisionTab(sub ?? 0); goTo(to); };
 
-  const publish = async () => {
+  const publish = async (asDraft = false) => {
     if (busy || !category) return;
     // Everything is checked again here, so an unfinished or edited-after-review draft can never publish invalid data.
     for (const s of [0, 1, 2, 3]) { const e = errorsFor(s); if (Object.keys(e).length) { warn(); goTo(s); setErrors(e); if (s === 1) setVisionTab(e.problem || e.mvpIn || e.mvpOut || e.github || e.figma || e.discord ? 0 : 1); return; } }
@@ -284,6 +284,7 @@ export default function Create() {
         catch { toast.show({ title: 'Cover upload failed', message: 'Publishing without it — add one later in Manage Project.', tone: 'info' }); }
       }
       const res = await actions.createProject({
+        draft: asDraft,
         name: title.trim(), tagline: pitch.trim(), description: description.trim(), category, stage,
         mvpIn: mvpIn.trim(), mvpOut: mvpOut.trim(), sprintEndsOn: sprintEnd(sprintDays),
         githubUrl: links.github.trim() ? httpsLink(links.github) ?? undefined : undefined, figmaUrl: links.figma.trim() ? httpsLink(links.figma) ?? undefined : undefined, discordUrl: links.discord.trim() ? httpsLink(links.discord) ?? undefined : undefined,
@@ -297,8 +298,8 @@ export default function Create() {
       publishedRef.current = true;
       AsyncStorage.removeItem(dKey).catch(() => {});   // the saved draft goes only after the server accepted the project
       setSavedAt(null); setRestoredAt(null);
-      setCreated({ id: res.id, name: res.name });
-      askForPush(me.id); // applications will start arriving
+      setCreated({ id: res.id, name: res.name, draft: asDraft });
+      if (!asDraft) askForPush(me.id); // applications will start arriving
     } catch (e) {
       warn();
       Alert.alert('Couldn’t publish', friendlyMessage(e));
@@ -333,8 +334,8 @@ export default function Create() {
       <View className="flex-1 items-center justify-center bg-bg px-8" style={{ paddingTop: insets.top }}>
         <Animated.View entering={ZoomIn.duration(350)} className="h-24 w-24 items-center justify-center rounded-full border border-live/30 bg-live/10"><Check size={44} color={colors.live} strokeWidth={2.6} /></Animated.View>
         <Animated.View entering={FadeIn.delay(150)} className="items-center">
-          <Text variant="hero" className="mt-7 text-center text-[26px]">{created.name} is live</Text>
-          <Text variant="soft" className="mt-2 text-center">People can now find it and apply to your roles.</Text>
+          <Text variant="hero" className="mt-7 text-center text-[26px]">{created.draft ? `${created.name} is saved as a draft` : `${created.name} is live`}</Text>
+          <Text variant="soft" className="mt-2 text-center">{created.draft ? 'Only you can see it. Publish it from its page when you’re ready.' : 'People can now find it and apply to your roles.'}</Text>
         </Animated.View>
         <View className="mt-9 w-full gap-3">
           <Button label="View project" full onPress={() => { const id = created.id; reset(); router.push(`/project/${id}`); }} />
@@ -614,7 +615,7 @@ export default function Create() {
   const nextName = STEPS[step + 1];
   const launchLabel = `Launch ${title.trim() || 'project'}`;
   const primaryLabel = step === LAUNCH ? (busy ? 'Publishing…' : launchLabel) : fromReview ? 'Back to review' : step === 1 && visionTab === 0 ? (roomy ? 'Continue to your first sprint' : 'Continue') : roomy ? `Continue to ${nextName}` : 'Continue';
-  const onPrimary = step === LAUNCH ? publish : next;
+  const onPrimary = step === LAUNCH ? () => publish(false) : next;
   const backLabel = step === 0 ? 'Cancel' : step === 1 && visionTab === 1 ? 'Back to the vision' : roomy ? `Back to ${STEPS[step - 1]}` : 'Back';
 
   const tabs = roomy ? (
@@ -670,7 +671,10 @@ export default function Create() {
             <View style={{ borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
               <PressableScale onPress={back} haptic={false} hitSlop={8}><Text variant="strong" className="text-[14px]">‹  {backLabel}</Text></PressableScale>
               {step === LAUNCH ? <Text variant="caption" style={{ fontSize: 13 }}>Visible to everyone once launched</Text> : null}
-              <Button label={primaryLabel} disabled={busy} onPress={onPrimary} />
+              <View style={{ flexDirection: 'row', gap: 10 }}>
+                {step === LAUNCH ? <Button label="Save as draft" variant="secondary" disabled={busy} onPress={() => publish(true)} /> : null}
+                <Button label={primaryLabel} disabled={busy} onPress={onPrimary} />
+              </View>
             </View>
             {draftLine}
           </View>
@@ -691,7 +695,7 @@ export default function Create() {
               {STEPS.map((n, i) => <View key={n} style={{ flex: 1, height: 3, borderRadius: 2, backgroundColor: i <= step ? colors.ink : colors.line }} />)}
             </View>
           </View>
-          <ScrollView ref={scrollRef} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={[{ paddingHorizontal: 20, paddingTop: 16, paddingBottom: 140, gap: 18 }, pageBody]}>
+          <ScrollView ref={scrollRef} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={[{ paddingHorizontal: 20, paddingTop: 16, paddingBottom: step === LAUNCH ? 200 : 140, gap: 18 }, pageBody]}>
             {banner}
             {heading}
             {previewOpen ? preview : null}
@@ -702,6 +706,7 @@ export default function Create() {
             {draftLine}
           </ScrollView>
           <View style={[{ paddingBottom: Math.max(insets.bottom, 14) }, bar]} className="absolute bottom-0 left-0 right-0 border-t border-line bg-bg px-5 pt-3">
+            {step === LAUNCH ? <View style={{ marginBottom: 10 }}><Button label="Save as draft (only you see it)" variant="secondary" full disabled={busy} onPress={() => publish(true)} /></View> : null}
             <View style={{ flexDirection: 'row', gap: 12 }}>
               <View style={{ width: 110 }}><Button label="Back" variant="secondary" full onPress={back} /></View>
               <View style={{ flex: 1 }}><Button label={primaryLabel} full disabled={busy} onPress={onPrimary} /></View>
