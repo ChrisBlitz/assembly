@@ -69,7 +69,7 @@ export function BasicsSection({ draft, patch, errors, projectId }: SectionProps 
         onChange={(c) => patch({ category: c })} />
       {draft.sprintEndsOn ? (
         <View className="gap-2">
-          <Text variant="strong" className="text-[14px] text-mute">Proposed sprint end</Text>
+          <Text variant="strong" className="text-[14px] text-mute">Proposed phase end</Text>
           <View className="flex-row items-center justify-between">
             <Text variant="caption">A proposal: the clock starts when you start the sprint · at most {SPRINT_MAX_DAYS} days</Text>
             <View className="flex-row items-center gap-3">
@@ -239,7 +239,7 @@ export function TeamSection({ draft, patch, errors, allowDone }: SectionProps & 
 
       <View className="gap-3">
         <View>
-          <Text variant="label">Milestones · optional</Text>
+          <Text variant="label">Phases · optional</Text>
           <Text variant="caption" className="mt-1">Show where the project is headed. You can tick them off later.</Text>
         </View>
         {draft.milestones.map((m, i) => (
@@ -255,7 +255,7 @@ export function TeamSection({ draft, patch, errors, allowDone }: SectionProps & 
               <TextInput
                 value={m.title}
                 onChangeText={(v) => patch({ milestones: draft.milestones.map((x) => (x.key === m.key ? { ...x, title: v } : x)) })}
-                placeholder={`Milestone ${i + 1}`}
+                placeholder={`Phase ${i + 1}`}
                 placeholderTextColor={colors.faint}
                 selectionColor={colors.ink}
                 maxLength={60}
@@ -270,7 +270,7 @@ export function TeamSection({ draft, patch, errors, allowDone }: SectionProps & 
                 maxLength={20}
                 className="h-11 w-[96px] rounded-xl border border-line bg-surface px-3 text-[15px] text-ink"
               />
-              <PressableScale onPress={() => patch({ milestones: draft.milestones.filter((x) => x.key !== m.key) })} hitSlop={8} accessibilityLabel="Remove milestone">
+              <PressableScale onPress={() => patch({ milestones: draft.milestones.filter((x) => x.key !== m.key) })} hitSlop={8} accessibilityLabel="Remove phase">
                 <View className="h-11 w-8 items-center justify-center"><X size={17} color={colors.faint} /></View>
               </PressableScale>
             </View>
@@ -278,7 +278,7 @@ export function TeamSection({ draft, patch, errors, allowDone }: SectionProps & 
           </Animated.View>
         ))}
         {draft.milestones.length < MAX_MILESTONES && (
-          <Button label="Add milestone" variant="ghost" size="sm" icon={<Plus size={14} color={colors.mute} />}
+          <Button label="Add phase" variant="ghost" size="sm" icon={<Plus size={14} color={colors.mute} />}
             onPress={() => patch({ milestones: [...draft.milestones, emptyMilestone()] })} />
         )}
       </View>

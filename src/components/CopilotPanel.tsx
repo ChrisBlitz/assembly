@@ -46,15 +46,15 @@ export function CopilotPanel({ ctx, onPlan, roomy }: { ctx: CopilotContext; onPl
           <Text variant="strong" className="text-[15px]">{done ? 'Plan filled in by the Copilot' : 'Let the Copilot write this page'}</Text>
           <Text variant="caption" className="text-[13px] leading-[18px]">
             {busy ? 'Writing your plan from your idea… this can take up to a minute.'
-              : done ? 'Check the problem, scope and milestones below, and edit anything. Generate again for a different take.'
-              : `It plans from your idea (${ctx.name || 'your project'}: ${ctx.pitch || 'your pitch'}) and fills in the problem, what V1 includes, the timeline, milestones with specific tasks, and the people you need.`}
+              : done ? 'Check the scope and phases below, and edit anything. Your problem and solution is unchanged. Generate again for a different take.'
+              : ctx.description.trim().length >= 40 ? 'Write the problem and your solution below, then press this. Copilot keeps your words as they are and fills in what V1 includes, the timeline, phases with specific tasks, and the people you need.' : 'Write the problem and your solution below, then press this: Copilot keeps your words and fills in the rest. Or press it now to have Copilot write it all from your name and pitch.'}
           </Text>
         </View>
         {busy ? <Button label="Stop" size="sm" variant="secondary" onPress={stop} /> : <Button label={done ? 'Generate again' : 'Generate the plan'} size="sm" variant={done ? 'secondary' : 'primary'} onPress={generate} />}
       </View>
       {busy && live ? <Text variant="body" accessibilityLiveRegion="polite" className="text-[14px] leading-[20px]">{live}</Text> : null}
       {remaining !== undefined && done ? <Text variant="caption" className="text-[12px]">{remaining} more today. What you wrote on the Idea step is sent to Anthropic’s Claude to write the plan; AI can be wrong, so read it before you launch.</Text> : null}
-      {!done && !busy ? <Text variant="caption" className="text-[12px]">What you wrote on the Idea step is sent to Anthropic’s Claude to write the plan.</Text> : null}
+      {!done && !busy ? <Text variant="caption" className="text-[12px]">What you wrote here is sent to Anthropic’s Claude to write the plan.</Text> : null}
       {error ? <View accessibilityRole="alert"><Text variant="caption" style={{ color: colors.danger }} className="text-[13px]">{error}</Text></View> : null}
     </View>
   );

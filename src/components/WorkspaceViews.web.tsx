@@ -1,3 +1,16 @@
+import { WorkloadView } from '@/components/workspace/WorkloadView';
+import { BoardCheckin } from '@/components/workspace/WeeklyCheckin';
+import { AssignBoard } from '@/components/workspace/AssignBoard';
+import { KanbanBoard } from '@/components/workspace/KanbanBoard';
+import { SprintHeader } from '@/components/workspace/SprintHeader';
+import { SprintPlanPanel } from '@/components/workspace/SprintPlanPanel';
+import { NextSprintSheet } from '@/components/roadmap/NextSprintSheet';
+import { boardTasks, currentSprint, plannedTasks, sprintState } from '@/lib/sprintBoard';
+import { startSprint } from '@/lib/sprint';
+import { useSprintPlans } from '@/lib/roadmapPlan';
+import { AssignDialog } from '@/components/workspace/AssignDialog';
+import { Draggable, DropRow } from '@/components/workspace/dnd';
+import { updateTask } from '@/lib/roadmapPlan';
 import { NotesPage } from '@/components/workspace/NotesPage';
 import { AlertTriangle, Clock, Plus } from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
@@ -28,16 +41,16 @@ const DAY = 86_400_000;
 const short = (iso: string) => new Date(iso.length === 10 ? `${iso}T12:00:00` : iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 
 type Props = {
-  view: WorkspaceViewName; project: Project; tasks: Task[]; users: User[]; rows: PulseMember[]; ctx: TaskCtx; meId: string; isOwner: boolean;
+  view: WorkspaceViewName; project: Project; tasks: Task[]; /** Every task the viewer may see, including sprints still being planned (founder). */ allTasks?: Task[]; users: User[]; rows: PulseMember[]; ctx: TaskCtx; meId: string; isOwner: boolean;
   onChanged: () => Promise<unknown>; teamSlot?: ReactNode; contributionSlot?: ReactNode; reviews: { id: string; number: number; startedAt: string; endedAt: string }[];
 };
 
 const STATUS_COLOR: Record<string, { bg: string; fg: string; bar: string }> = {
-  todo: { bg: WEB_EXTRA.sunken, fg: colors.neutralInk, bar: pick('#C9C3B5', '#4A4741') },
-  doing: { bg: colors.warnSoft, fg: colors.warnInk, bar: pick('#E0A21B', '#E8A040') },
-  review: { bg: colors.warnSoft, fg: colors.warnInk, bar: pick('#C48F12', '#D99A12') },
-  done: { bg: colors.liveSoft, fg: colors.liveInk, bar: pick('#2E9E55', '#5FBF87') },
-  blocked: { bg: WEB_EXTRA.dangerSoft, fg: colors.danger, bar: pick('#C93A2C', '#F26D5B') },
+  todo: { bg: WEB_EXTRA.sunken, fg: colors.neutralInk, bar: pick('#B8C4D9', '#52607A') },
+  doing: { bg: colors.warnSoft, fg: colors.warnInk, bar: pick('#F2B64A', '#E0A23A') },
+  review: { bg: colors.warnSoft, fg: colors.warnInk, bar: pick('#EE8F3B', '#D97F2E') },
+  done: { bg: colors.liveSoft, fg: colors.liveInk, bar: pick('#4FAF7C', '#46A171') },
+  blocked: { bg: WEB_EXTRA.dangerSoft, fg: colors.danger, bar: pick('#E5594D', '#D9534A') },
 };
 
 function PageTitle({ title, sub, children, chips }: { title: string; sub?: string; children?: ReactNode; chips?: ReactNode }) {
@@ -57,20 +70,17 @@ const statusChips = (project: Project) => (
 );
 
 /** Board / List / Roadmap: the segmented switch at the top right of the Build pages. */
-function ViewSwitch({ project, current }: { project: Project; current: 'Board' | 'List' | 'Roadmap' }) {
-  const go = (k: string) => router.navigate((k === 'Roadmap' ? `/workspace/${project.id}?view=roadmap` : k === 'List' ? `/workspace/${project.id}?view=board&mode=list` : `/workspace/${project.id}?view=board`) as never);
+function ViewSwitch({ project, current }: { project: Project; current: 'Board' | 'Roadmap' }) {
+  const go = (k: string) => router.navigate((k === 'Roadmap' ? `/workspace/${project.id}?view=roadmap` : `/workspace/${project.id}?view=board`) as never);
   return (
     <View style={{ flexDirection: 'row', padding: 2, borderRadius: 8, backgroundColor: colors.raised, gap: 2 }}>
-      {(['Board', 'List', 'Roadmap'] as const).map((m) => (
+      {(['Board', 'Roadmap'] as const).map((m) => (
         <Pressable key={m} onPress={() => go(m)} accessibilityRole="button" style={{ paddingHorizontal: 10, paddingVertical: 4, borderRadius: 6, backgroundColor: current === m ? colors.surface : 'transparent' }}><Tx s={12.5} w={current === m ? 500 : 400} tone={current === m ? 'ink' : 'ink3'}>{m}</Tx></Pressable>
       ))}
     </View>
   );
 }
 
-function InfoCard({ label, title, sub }: { label: string; title: string; sub: string }) {
-  return <Card pad={20} gap={8} style={{ flex: 1 }}><Up>{label}</Up><Tx s={16} w={600} numberOfLines={1}>{title}</Tx><Tx s={13} tone="ink3" numberOfLines={2}>{sub}</Tx></Card>;
-}
 
 function Tile({ Icon, title, sub, tone }: { Icon: typeof Clock; title: string; sub: string; tone?: 'danger' }) {
   return (
@@ -82,15 +92,29 @@ function Tile({ Icon, title, sub, tone }: { Icon: typeof Clock; title: string; s
 }
 
 /** Board: one row per teammate, one column per status. Real tasks; clicking one opens the same task sheet as the workspace. */
-function Board({ project, tasks, users, rows, ctx, isOwner, onChanged }: Props) {
+function Board({ project, tasks: releasedAll, users, rows, ctx, isOwner, onChanged, allTasks = [] }: Props) {
   const [target, setTarget] = useState<TaskTarget | null>(null);
+  // The board shows only the sprint that is running now; future sprints are planned apart and stay hidden from the team.
+  const tasks = boardTasks(releasedAll, project); const sState = sprintState(project); const [sheet, setSheet] = useState(false);
+  // Which sprint is on screen: the running one by default; earlier sprints are history (read-only); the founder can also look at drafts.
+  const cur = currentSprint(project); const [viewN, setViewN] = useState(cur);
+  const sprintNumbers = Array.from({ length: Math.max(1, isOwner ? Math.max(cur, ...allTasks.map((t) => t.sprintNo ?? cur)) : cur) }, (_, i) => i + 1);
+  const viewTasks = viewN === cur ? tasks : plannedTasks(isOwner ? allTasks : releasedAll, viewN, project);
+  const viewState = viewN === cur ? sState : viewN < cur ? 'completed' as const : 'not_started' as const;
+  const releaseSprint = () => { if (sState === 'not_started') { void startSprint(project.id).then(() => onChanged()).catch((e) => Alert.alert('Couldn’t release the phase', friendlyMessage(e))); } else setSheet(true); };
+  // Drag a task onto a teammate (founder only): dropping asks when and which milestone, then assigns.
+  const [dragId, setDragId] = useState<string | null>(null);
+  const [drop, setDrop] = useState<{ task: Task; person: User } | null>(null);
+  const endDrag = () => setDragId(null);
+  const dropAssign = (list: Task[]) => (pid: string) => { const t = list.find((x) => x.id === dragId); setDragId(null); if (pid === '__none') { if (t?.assigneeId) void updateTask(t.id, { assigneeId: null }).then(() => onChanged()).catch((e) => Alert.alert('Couldn’t unassign it', friendlyMessage(e))); return; } const person = team.find((u) => u.id === pid); if (t && person && t.assigneeId !== pid) setDrop({ task: t, person }); };
   // The review panel sits beside the board only when there is room for both; the five status columns need about 900 px.
   const [rowW, setRowW] = useState(0);
-  const stacked = rowW > 0 && rowW < 1100;
+  const stacked = rowW > 0 && rowW < 1480;
   const { mode: modeParam } = useGlobalSearchParams<{ mode?: string }>();
-  const [mode, setMode] = useState<'By teammate' | 'By status' | 'List'>(modeParam === 'list' ? 'List' : 'By teammate');
+  const [mode, setMode] = useState<'By status' | 'By teammate' | 'Plan'>(modeParam === 'plan' && isOwner ? 'Plan' : 'By status');
   const [seenMode, setSeenMode] = useState(modeParam);
-  if (seenMode !== modeParam) { setSeenMode(modeParam); setMode(modeParam === 'list' ? 'List' : 'By teammate'); }
+  if (seenMode !== modeParam) { setSeenMode(modeParam); setMode(modeParam === 'plan' && isOwner ? 'Plan' : 'By status'); }
+  const plans = useSprintPlans(project.id);
   const clock = sprintClock(project);
   const team = project.team.map((t) => users.find((u) => u.id === t.userId)).filter((u): u is User => !!u);
   const me = rows.find((r) => r.userId === ctx.meId);
@@ -108,96 +132,38 @@ function Board({ project, tasks, users, rows, ctx, isOwner, onChanged }: Props) 
 
   return (
     <View className="gap-5">
-      <PageTitle title="Board" chips={<><Chip tone={project.shippedAt ? 'shp' : project.stage === 'idea' ? 'idea' : 'bld'} dot>{project.shippedAt ? 'Shipped' : project.stage === 'idea' ? 'Idea' : 'Building'}</Chip><View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><Dot tone="shp" /><Tx s={13} tone="ink2">Active</Tx></View></>}
-        sub={clock ? `Sprint ${project.sprintNumber ?? 1} · roadmap week ${roadmapWeek(project)?.week ?? 1}${roadmapWeek(project)?.total ? ` of ${roadmapWeek(project)!.total}` : ''}` : 'Sprint not started'}>
+      <PageTitle title="Board">
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <View style={{ flexDirection: 'row', padding: 2, borderRadius: 8, backgroundColor: colors.raised, gap: 2 }}>
-            {(['By teammate', 'By status', 'List'] as const).map((m) => (
+            {(['By status', 'By teammate', ...(isOwner ? ['Plan' as const] : [])] as const).map((m) => (
               <Pressable key={m} onPress={() => setMode(m)} accessibilityRole="button" style={{ paddingHorizontal: 10, paddingVertical: 4, borderRadius: 6, backgroundColor: mode === m ? colors.surface : 'transparent' }}><Tx s={12.5} w={mode === m ? 500 : 400} tone={mode === m ? 'ink' : 'ink3'}>{m}</Tx></Pressable>
             ))}
           </View>
-          <Btn onPress={() => router.navigate(`/workspace/${project.id}`)}>Weekly check-in</Btn>
           {isOwner && firstOpen ? <Btn kind="primary" icon={<Plus size={14} color={colors.onInk} />} onPress={() => setTarget({ kind: 'new', milestoneId: firstOpen.id })}>New task</Btn> : null}
         </View>
       </PageTitle>
-      <View className="flex-row gap-3">
-        {me && !me.checkedInNow ? <Tile Icon={Clock} title="Check-in due Sunday" sub="12:00 UTC" /> : <Tile Icon={Clock} title="Weekly check-in" sub={me ? 'You’re checked in' : 'Sundays at 12:00 UTC'} />}
-        <Tile Icon={AlertTriangle} title={`${inReview} in review`} sub={inReview ? 'Waiting for a teammate' : 'Nothing waiting'} />
-        <Tile Icon={AlertTriangle} tone={blocked.length ? 'danger' : undefined} title={`${blocked.length} blocked ${blocked.length === 1 ? 'task' : 'tasks'}`} sub={blocked[0] ? blocked[0].title : 'Nothing blocked'} />
-      </View>
-      {clock ? (
-        <View className="gap-3 rounded-xl border border-line bg-surface p-4">
-          <View className="flex-row items-baseline justify-between gap-3">
-            <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}><Tx s={16} w={600}>Sprint {project.sprintNumber ?? 1}</Tx><Meta>{short(clock.startsOn)} — {short(clock.endsOn)}</Meta></View>
-            <Text variant="caption" className="text-[12.5px]">Day {clock.day} of {clock.total} · {done} of {tasks.length} tasks done · {inReview} in review</Text>
-          </View>
-          <View className="flex-row gap-1">{Array.from({ length: Math.min(clock.total, 30) }, (_, i) => (
-            <View key={i} className="h-7 flex-1 items-center justify-center rounded-md" style={{ backgroundColor: i + 1 === clock.day ? colors.ink : i + 1 < clock.day ? colors.raised : 'transparent', borderWidth: i + 1 > clock.day ? 1 : 0, borderColor: colors.line }}>
-              <Text variant="caption" style={{ color: i + 1 === clock.day ? colors.onInk : colors.mute }} className="font-mono text-[11px]">{i + 1}</Text>
-            </View>
-          ))}</View>
-        </View>
-      ) : null}
+      <BoardCheckin project={project} meId={ctx.meId} />
+      <SprintHeader project={project} viewN={viewN} numbers={sprintNumbers} plan={(plans.data ?? []).find((p) => p.sprintNo === viewN)} tasks={viewTasks} isOwner={isOwner} checkinDue={!!me && !me.checkedInNow} onSelect={(k) => { setViewN(k); if (k !== currentSprint(project) && mode === 'By teammate') setMode('By status'); }} onComplete={() => setSheet(true)} onRelease={releaseSprint} onPlan={() => setMode('Plan')} onStarted={() => onChanged()} />
       <View onLayout={(e) => setRowW(e.nativeEvent.layout.width)} style={{ flexDirection: stacked ? 'column' : 'row', gap: 20, alignItems: stacked ? 'stretch' : 'flex-start' }}>
       <View style={{ flex: stacked ? undefined : 1, minWidth: 0 }}>
       {mode === 'By status' ? (
-        <View style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start' }}>
-          {COLS.map((c) => (
-            <View key={c.key} style={{ flex: 1, gap: 8 }}>
-              <Up>{c.label} · {tasks.filter((t) => t.status === c.key).length}</Up>
-              {tasks.filter((t) => t.status === c.key).map((t) => { const u = team.find((x) => x.id === t.assigneeId); return (
-                <PressableScale key={t.id} onPress={() => setTarget({ kind: 'open', task: t })} to={0.99} haptic={false} accessibilityLabel={`Task ${t.title}`}><Card sm pad={12} gap={6}><Tx s={13} w={500}>{t.title}</Tx><View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>{u ? <Avatar user={u} size={20} /> : null}<Tx s={12} tone="ink3">{u ? (u.id === ctx.meId ? 'You' : u.name.split(' ')[0]) : 'Unassigned'}</Tx>{t.dueOn ? <Meta>{short(t.dueOn.slice(0, 10))}</Meta> : null}</View></Card></PressableScale>); })}
-            </View>
-          ))}
-        </View>
-      ) : mode === 'List' ? (
-        <Card style={{ overflow: 'hidden' }}>
-          {tasks.map((t, i) => { const u = team.find((x) => x.id === t.assigneeId); return (
-            <PressableScale key={t.id} onPress={() => setTarget({ kind: 'open', task: t })} to={0.995} haptic={false} accessibilityLabel={`Task ${t.title}`}><View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 16, borderTopWidth: i ? 1 : 0, borderTopColor: colors.line }}><Tx s={13} w={500} style={{ flex: 1 }}>{t.title}</Tx>{u ? <Avatar user={u} size={20} /> : null}{t.dueOn ? <Meta>{short(t.dueOn.slice(0, 10))}</Meta> : null}<Chip tone={t.blocked && t.status !== 'done' ? 'red' : t.status === 'done' ? 'shp' : t.status === 'todo' ? 'idea' : 'bld'}>{t.blocked && t.status !== 'done' ? 'Blocked' : TASK_STATUS[t.status].label}</Chip></View></PressableScale>); })}
-          {tasks.length === 0 ? <View style={{ padding: 16 }}><Tx s={13} tone="ink3">No tasks yet.</Tx></View> : null}
-        </Card>
+        viewState === 'not_started'
+          ? (isOwner
+            ? (viewTasks.length
+              ? <AssignBoard tasks={viewTasks} people={team} meId={ctx.meId} dragId={dragId} setDragId={setDragId} onOpen={(t) => setTarget({ kind: 'open', task: t })} onDropOn={dropAssign(viewTasks)} />
+              : <View style={{ borderWidth: 1, borderStyle: 'dashed', borderColor: WEB_EXTRA.borderStrong, borderRadius: 14, padding: 24, gap: 6 }}><Tx s={15} w={600}>No tasks in this phase yet</Tx><Tx s={13.5} tone="ink2">Add tasks, drag them onto teammates, then release the phase.</Tx>{firstOpen ? <View style={{ flexDirection: 'row', marginTop: 6 }}><Btn kind="primary" onPress={() => setTarget({ kind: 'new', milestoneId: firstOpen.id })}>New task</Btn></View> : null}</View>)
+            : <View style={{ borderWidth: 1, borderStyle: 'dashed', borderColor: WEB_EXTRA.borderStrong, borderRadius: 14, padding: 24, gap: 6 }}><Tx s={15} w={600}>This phase hasn’t been released yet</Tx><Tx s={13.5} tone="ink2">The founder is still preparing it. Tasks appear here once it is released.</Tx></View>)
+          : <KanbanBoard tasks={viewTasks} users={users} meId={ctx.meId} isOwner={isOwner} state={viewState} onOpen={(t) => setTarget({ kind: 'open', task: t })} onChanged={onChanged} />
+      ) : mode === 'Plan' && isOwner ? (
+        <SprintPlanPanel project={project} allTasks={allTasks} team={team} onChanged={onChanged} onOpen={(t) => setTarget({ kind: 'open', task: t })} onRelease={releaseSprint} />
       ) : (
-      <View className="overflow-hidden rounded-xl border border-line bg-surface">
-      <ScrollView horizontal showsHorizontalScrollIndicator contentContainerStyle={{ minWidth: '100%' }}>
-      <View style={{ flex: 1, minWidth: 700 }}>
-        <View style={{ backgroundColor: WEB_EXTRA.sunken }} className="flex-row border-b border-line">
-          <View style={{ width: 180 }} className="px-4 py-2.5"><Text variant="label">Teammate</Text></View>
-          {COLS.map((c) => <View key={c.key} style={{ minWidth: 0 }} className="flex-1 px-2 py-2.5"><Text variant="label">{c.label}</Text></View>)}
-        </View>
-        {people.map((p, i) => (
-          <View key={p.id} className={`flex-row ${i ? 'border-t border-line' : ''}`}>
-            <View style={{ width: 180 }} className="flex-row items-start gap-3 px-4 py-4">
-              {p.user ? <Avatar user={p.user} size={30} /> : <View className="h-[30px] w-[30px] rounded-full bg-raised" />}
-              <View className="flex-1 gap-0.5">
-                <Text variant="strong" className="text-[14px] font-semibold" numberOfLines={1}>{p.user ? (p.id === ctx.meId ? 'You' : p.user.name) : 'Unassigned'}</Text>
-                <Text variant="caption" className="text-[12.5px]" numberOfLines={1}>{p.role}</Text>
-                {p.health ? <View className="flex-row items-center gap-1.5"><View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: HEALTH[p.health].color }} /><Text variant="caption" className="text-[12px]">{HEALTH[p.health].label}</Text></View> : null}
-              </View>
-            </View>
-            {COLS.map((c) => (
-              <View key={c.key} style={{ minWidth: 0 }} className="flex-1 gap-2 p-2">
-                {cellTasks(p.id, c.key).map((t) => {
-                  const sc = STATUS_COLOR[t.blocked && t.status !== 'done' ? 'blocked' : t.status];
-                  return (
-                    <PressableScale key={t.id} onPress={() => setTarget({ kind: 'open', task: t })} to={0.99} haptic={false} accessibilityLabel={`Task ${t.title}`}>
-                      <View style={{ backgroundColor: t.blocked && t.status !== 'done' ? sc.bg : colors.surface, borderColor: t.blocked && t.status !== 'done' ? pick('#F1C2BC', '#6B2F28') : colors.line }} className="gap-1 rounded-[10px] border px-3 py-2.5">
-                        <Text variant="strong" className={`text-[13px] font-medium ${t.status === 'done' ? 'text-faint' : ''}`} numberOfLines={3}>{t.title}</Text>
-                        {t.dueOn && t.status !== 'done' ? <Text variant="caption" className="font-mono text-[11.5px]">Due {short(t.dueOn)}</Text> : null}
-                        {t.blocked && t.status !== 'done' ? <Text variant="caption" style={{ color: colors.danger }} className="text-[12px]" numberOfLines={2}>{t.blockedReason || 'Blocked'}</Text> : null}
-                      </View>
-                    </PressableScale>
-                  );
-                })}
-              </View>
-            ))}
-          </View>
-        ))}
-      </View>
-      </ScrollView>
-      </View>
+        <WorkloadView people={people} tasks={tasks} meId={ctx.meId} isOwner={isOwner} dragId={dragId} setDragId={setDragId} onOpen={(t) => setTarget({ kind: 'open', task: t })}
+          onDropOn={(pid) => { const t = tasks.find((x) => x.id === dragId); setDragId(null); if (pid === '__none') { if (t?.assigneeId) void updateTask(t.id, { assigneeId: null }).then(() => onChanged()).catch((e) => Alert.alert('Couldn’t unassign it', friendlyMessage(e))); return; } const person = team.find((u) => u.id === pid); if (t && person && t.assigneeId !== pid) setDrop({ task: t, person }); }} />
       )}
       </View>
-      {target && !stacked ? <TaskSheet docked key={target.kind === 'open' ? target.task.id : `new-${target.milestoneId}`} projectId={project.id} target={target} team={team} milestones={ms} ctx={ctx} onClose={() => setTarget(null)} onChanged={onChanged} /> : <ReviewPanel project={project} users={users} rows={rows} ctx={ctx} stacked={stacked} />}
+      {isOwner ? <NextSprintSheet key={sheet ? 'open' : 'closed'} project={project} tasks={tasks} nextTasks={plannedTasks(allTasks, currentSprint(project) + 1, project)} visible={sheet} onClose={() => setSheet(false)} onChanged={onChanged} /> : null}
+      {drop ? <AssignDialog key={drop.task.id + drop.person.id} task={drop.task} person={drop.person} milestones={ms} onClose={() => setDrop(null)} onDone={onChanged} /> : null}
+      {target && !stacked ? <TaskSheet docked sprintState={sState} currentSprintNo={currentSprint(project)} key={target.kind === 'open' ? target.task.id : `new-${target.milestoneId}`} projectId={project.id} target={target} team={team} milestones={ms} ctx={ctx} onClose={() => setTarget(null)} onChanged={onChanged} /> : <ReviewPanel project={project} users={users} rows={rows} ctx={ctx} stacked={stacked} />}
       </View>
       {stacked ? <TaskSheet key={target ? (target.kind === 'open' ? target.task.id : `new-${target.milestoneId}`) : 'none'} projectId={project.id} target={target} team={team} milestones={ms} ctx={ctx} onClose={() => setTarget(null)} onChanged={onChanged} /> : null}
     </View>
@@ -208,19 +174,13 @@ function Board({ project, tasks, users, rows, ctx, isOwner, onChanged }: Props) 
 function ReviewPanel({ project, users, rows, ctx, stacked }: { project: Project; users: User[]; rows: PulseMember[]; ctx: TaskCtx; stacked?: boolean }) {
   const waiting = rows.filter((r) => r.userId !== ctx.meId && r.canReview && (r.pendingCount ?? 0) > 0);
   const total = waiting.reduce((n, r) => n + (r.pendingCount ?? 0), 0);
-  const events = useTimeline([project.id]).data ?? [];
   const review = { meId: ctx.meId, ownerId: project.ownerId, canReview: true, users };
+  if (waiting.length === 0) return null;   // nothing to review: no empty panel (history lives on the Team page)
   return (
     <View style={{ width: stacked ? '100%' : 320, gap: 16 }}>
       <Card pad={16} style={{ gap: 12 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}><Up>Contribution review</Up>{total ? <Chip tone="or">{total} waiting</Chip> : null}</View>
         {waiting.length === 0 ? <Tx s={13} tone="ink2">Nothing is waiting for your review. Only a teammate can review; every action stays in the history.</Tx> : waiting.map((r) => <PendingFor key={r.userId} projectId={project.id} member={r} user={users.find((u) => u.id === r.userId)} review={review} />)}
-      </Card>
-      <Card pad={16} style={{ gap: 10 }}>
-        <Up>History</Up>
-        {events.length === 0 ? <Tx s={13} tone="ink2">Nothing has happened yet.</Tx> : events.slice(0, 6).map((e) => (
-          <View key={e.id} style={{ flexDirection: 'row', gap: 8 }}><Tx s={13} tone="ink3">✓</Tx><Tx s={13} style={{ flex: 1 }}>{describeEvent(e, users.find((u) => u.id === e.actorId)?.name)}</Tx></View>
-        ))}
       </Card>
     </View>
   );
@@ -259,22 +219,22 @@ function Roadmap({ project, tasks, reviews }: Props) {
   );
   return (
     <View className="gap-5">
-      <PageTitle title="Roadmap" chips={statusChips(project)} sub={`${weeks} weeks from ${wk(0)} · milestones complete automatically when their last task is done`}><ViewSwitch project={project} current="Roadmap" /></PageTitle>
+      <PageTitle title="Roadmap" chips={statusChips(project)} sub={`${weeks} weeks from ${wk(0)} · phases complete automatically when their last task is done`}><ViewSwitch project={project} current="Roadmap" /></PageTitle>
       <View className="overflow-hidden rounded-xl border border-line bg-surface">
         <View className="flex-row border-b border-line" style={{ backgroundColor: WEB_EXTRA.sunken }}>
-          <View style={{ width: LABEL }} className="px-4 py-2.5"><Text variant="label">Milestone and task</Text></View>
+          <View style={{ width: LABEL }} className="px-4 py-2.5"><Text variant="label">Phase and task</Text></View>
           <View className="flex-1 flex-row">{Array.from({ length: weeks }, (_, i) => <View key={i} className="flex-1 border-l border-line px-1.5 pb-2" style={{ paddingTop: startIso ? 24 : 8 }}><Text variant="caption" className="font-mono text-[11px]">W{i + 1}</Text><Text variant="caption" className="font-mono text-[10.5px]">{wk(i)}</Text></View>)}</View>
         </View>
         {sprints.length ? (
           <View className="flex-row border-b border-line">
-            <View style={{ width: LABEL }} className="px-4 py-2"><Text variant="strong" className="text-[13px]">Sprints</Text></View>
+            <View style={{ width: LABEL }} className="px-4 py-2"><Text variant="strong" className="text-[13px]">Phases</Text></View>
             <View className="flex-1"><View style={{ height: 30 }}>{sprints.map((s) => (
-              <View key={s.n} style={{ position: 'absolute', left: `${frac(s.a) * 100}%`, width: `${Math.max(0.02, frac(s.b) - frac(s.a)) * 100}%`, top: 4, height: 22, borderRadius: 6, backgroundColor: (s as { now?: boolean }).now ? colors.ink : colors.raised, justifyContent: 'center', paddingLeft: 8 }}>
+              <View key={s.n} style={{ position: 'absolute', left: `${frac(s.a) * 100}%`, width: `${Math.max(0.02, frac(s.b) - frac(s.a)) * 100}%`, top: 4, height: 22, borderRadius: 6, backgroundColor: (s as { now?: boolean }).now ? pick('#3FA37A', '#3C8F6B') : colors.raised, justifyContent: 'center', paddingLeft: 8 }}>
                 <Text variant="strong" style={{ color: (s as { now?: boolean }).now ? colors.onInk : colors.mute }} className="font-mono text-[11.5px]">S{s.n}</Text>
               </View>))}</View></View>
           </View>
         ) : null}
-        {ms.length === 0 ? <View className="p-6"><Text variant="caption" className="text-[13px]">No milestones yet.</Text></View> : null}
+        {ms.length === 0 ? <View className="p-6"><Text variant="caption" className="text-[13px]">No phases yet.</Text></View> : null}
         {ms.map((m) => {
           const mine = tasks.filter((t) => t.milestoneId === m.id);
           const done = mine.filter((t) => t.status === 'done').length;
@@ -299,11 +259,6 @@ function Roadmap({ project, tasks, reviews }: Props) {
           );
         })}
         {startIso ? <View pointerEvents="none" style={{ position: 'absolute', top: 0, bottom: 0, left: LABEL, right: 0 }}><View style={{ position: 'absolute', left: `${today * 100}%`, top: 0, bottom: 0, width: 2, backgroundColor: colors.accent }}><View style={{ position: 'absolute', top: 3, left: -18, backgroundColor: colors.accentSoft, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 1 }}><Text variant="caption" style={{ color: colors.accentInk }} className="text-[11px] font-semibold">Today</Text></View></View></View> : null}
-      </View>
-      <View className="flex-row gap-3">
-        <InfoCard label="Now" title={clock ? `Sprint ${project.sprintNumber ?? 1} · day ${clock.day} of ${clock.total}` : 'Sprint not started'} sub={rw ? `Roadmap week ${rw.week}${rw.total ? ` of ${rw.total}` : ''}` : 'Starts when the founder starts it'} />
-        <InfoCard label="Sprint review" title={clock ? short(clock.endsOn) : 'Not scheduled'} sub="What shipped, what slipped, one change for the next sprint" />
-        <InfoCard label="Consecutive sprints" title={`${project.sprintNumber ?? 1} ${(project.sprintNumber ?? 1) === 1 ? 'sprint' : 'in a row'}`} sub="Each sprint starts after a short review" />
       </View>
     </View>
   );
@@ -341,7 +296,7 @@ function TeamPage({ project, users, rows, ctx, isOwner, onChanged }: Props) {
       <View style={{ width: 400, flexShrink: 0, gap: 16 }}>
         <View style={{ gap: 4 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><Tx s={22} w={600} lh={1.3}>Team</Tx>{isOwner ? <Chip tone="flat">Founder view</Chip> : null}</View>
-          <Tx s={13} tone="ink3">Consistency from Sunday check-ins. {checked} of {rows.length} checked in this week.</Tx>
+          <Tx s={13} tone="ink3">{checked} of {rows.length} checked in this week</Tx>
         </View>
         <Card style={{ overflow: 'hidden' }}>
           {rows.map((m, i) => {
@@ -372,17 +327,11 @@ function TeamPage({ project, users, rows, ctx, isOwner, onChanged }: Props) {
             );
           })}
         </Card>
-        <Sunk style={{ padding: 16 }}><Tx s={13} tone="ink2" lh={1.5}>Status follows check-ins and linked work, not hours online. Only the founder sees nudge and reinstate actions.</Tx></Sunk>
         {isOwner ? <InvitePanel project={project} users={users} meId={ctx.meId} /> : null}
-        {open.length ? <View style={{ gap: 10 }}><Up>Open roles</Up>{open.map((r) => (
-          <Card key={r.id} pad={14} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-            <View style={{ gap: 2 }}><Tx s={14} w={500}>{r.title}</Tx><Meta>{r.hoursPerWeek} h/wk</Meta></View>
-            {isOwner ? <Btn kind="primary" size="sm" onPress={() => router.push('/requests')}>Review</Btn> : null}
-          </Card>))}</View> : null}
       </View>
       <View style={{ flex: 1, minWidth: 0, gap: 16 }}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 }}>
-          <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 280, minWidth: 240, gap: 4 }}><Tx s={20} w={600} lh={1.3}>Contributions</Tx><Tx s={13} tone="ink3">A teammate, never the contributor, acknowledges or asks for clarification. Every action stays in the history.</Tx></View>
+          <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 280, minWidth: 240, gap: 4 }}><Tx s={20} w={600} lh={1.3}>Contributions</Tx></View>
           <View style={{ flexDirection: 'row', flexShrink: 0, padding: 2, borderRadius: 8, backgroundColor: colors.raised, gap: 2 }}>
             {([['review', `Needs review${waiting ? ` ${waiting}` : ''}`], ['ack', 'Acknowledged'], ['all', 'All']] as const).map(([k, l]) => (
               <Pressable key={k} onPress={() => setTab(k)} accessibilityRole="button" style={{ paddingHorizontal: 10, paddingVertical: 4, borderRadius: 6, backgroundColor: tab === k ? colors.surface : 'transparent' }}><Tx s={12.5} w={tab === k ? 500 : 400} tone={tab === k ? 'ink' : 'ink3'}>{l}</Tx></Pressable>
@@ -399,6 +348,21 @@ function TeamPage({ project, users, rows, ctx, isOwner, onChanged }: Props) {
             <View key={e.id} style={{ flexDirection: 'row', gap: 12 }}><Meta style={{ width: 52 }}>{short(e.createdAt)}</Meta><Tx s={13} style={{ flex: 1 }}>{describeEvent(e, users.find((u) => u.id === e.actorId)?.name)}</Tx></View>
           ))}
         </Card>
+        {open.length ? (
+          <View style={{ gap: 10 }}>
+            <Up>Open roles · {open.length}</Up>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
+              {open.map((r) => (
+                <Card key={r.id} pad={16} gap={8} style={{ flexGrow: 1, flexBasis: 260, minWidth: 240 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}><Tx s={15} w={600} style={{ flex: 1 }}>{r.title}</Tx><Meta>{r.hoursPerWeek} h/wk</Meta></View>
+                  {r.description ? <Tx s={13} tone="ink2" numberOfLines={3}>{r.description}</Tx> : null}
+                  {r.skills.length ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>{r.skills.slice(0, 5).map((k) => <Chip key={k} tone="flat">{k}</Chip>)}</View> : null}
+                  {isOwner ? <View style={{ flexDirection: 'row' }}><Btn size="sm" onPress={() => router.push('/requests')}>See applicants</Btn></View> : null}
+                </Card>
+              ))}
+            </View>
+          </View>
+        ) : null}
       </View>
     </View>
   );

@@ -50,7 +50,7 @@ describe('the ship sheet', () => {
     expect(screen.getAllByText('Gets the badge').length).toBe(2); expect(screen.getByText('No completed contribution yet')).toBeTruthy(); expect(screen.getByText('Built auth and the Supabase schema')).toBeTruthy();
     expect(screen.getByText(/They can add their own words from the workspace/)).toBeTruthy();
   });
-  test('a short sprint no longer blocks badges: verified work earns one however long the sprint ran', async () => {
+  test('a short phase no longer blocks badges: verified work earns one however long the phase ran', async () => {
     await open(sprintP({ sprintStartedAt: hoursAgo(48) })); expect(screen.getAllByText('Gets the badge').length).toBe(2); expect(screen.queryByText(/under a week/)).toBeNull();
   });
   test('what the team built can be written when shipping, and is sent with the note', async () => {
@@ -75,13 +75,13 @@ describe('the ship sheet', () => {
     await open(sprintP({ demoUrl: 'https://studymate.app' })); await fireEvent.changeText(screen.getByLabelText('What did you ship, and who is it for?'), 'A note'); await fireEvent.press(screen.getByText('Ship it'));
     await waitFor(() => expect(alert).toHaveBeenCalledWith('Couldn’t ship', expect.stringContaining('already shipped'))); alert.mockRestore();
   });
-  test('an older project (no sprint) needs just one link and shows no team preview', async () => {
+  test('an older project (no phase) needs just one link and shows no team preview', async () => {
     await open(project({ id: 'p9', name: 'Old', team, githubUrl: undefined, demoUrl: 'https://old.example.com', sprintStartedAt: undefined }));
     expect(screen.getByText('A live link or a code repository')).toBeTruthy(); expect(screen.queryByText('The team')).toBeNull(); expect(screen.queryByText('Gets the badge')).toBeNull();
   });
 });
 
-describe('the workspace after the sprint', () => {
+describe('the workspace after the phase', () => {
   const route = (p: any) => { store().projects = [p]; require('expo-router').useLocalSearchParams = () => ({ id: p.id }); };
   const item = (id: string, title: string, done: boolean) => ({ id, title, done, target: 'Week 1', phase: 'Week 1' });
   const mostlyDone = (o: any = {}) => sprintP({ demoUrl: 'https://studymate.app', milestones: [item('1', 'A', true), item('2', 'B', true), item('3', 'C', true), item('4', 'D', false)], ...o });

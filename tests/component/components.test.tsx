@@ -83,21 +83,21 @@ describe('TeamFit', () => {
 
 // ───────── Roadmap ─────────
 describe('MilestoneList (roadmap)', () => {
-  test('empty roadmap tells owners how to add milestones and members what to expect', async () => {
+  test('empty roadmap tells owners how to add phases and members what to expect', async () => {
     await renderWithQuery(<MilestoneList project={project({ milestones: [] }) as any} canToggle onToggle={jest.fn()} />);
     expect(screen.getByText(/Add them from Manage Project/)).toBeTruthy();
     await renderWithQuery(<MilestoneList project={project({ milestones: [] }) as any} canToggle={false} onToggle={jest.fn()} />);
     expect(screen.getByText(/hasn’t shared a roadmap/)).toBeTruthy();
   });
   const ms = [{ id: 'm1', title: 'Chassis built', done: true, target: '', phase: 'Build' }, { id: 'm2', title: 'Drives itself', done: false, target: '', phase: 'Build', dependsOn: 'm1', targetOn: '2020-01-01' }, { id: 'm3', title: 'Public demo', done: false, target: 'Dec', phase: 'Launch', dependsOn: 'm2' }];
-  test('shows goal, progress, phases, overdue and what each milestone is waiting on', async () => {
+  test('shows goal, progress, phases, overdue and what each phase is waiting on', async () => {
     await renderWithQuery(<MilestoneList project={project({ tagline: 'Ship a rover', milestones: ms }) as any} canToggle={false} onToggle={jest.fn()} />);
-    expect(screen.getByText('Ship a rover')).toBeTruthy(); expect(screen.getByText('1 of 3 milestones')).toBeTruthy();
+    expect(screen.getByText('Ship a rover')).toBeTruthy(); expect(screen.getByText('1 of 3 phases')).toBeTruthy();
     expect(screen.getByText('Build')).toBeTruthy(); expect(screen.getByText('Launch')).toBeTruthy();
     expect(screen.getByText(/Overdue/)).toBeTruthy(); expect(screen.getByText(/after “Drives itself”/)).toBeTruthy();
     expect(screen.queryByText('Edit roadmap')).toBeNull();
   });
-  test('only the owner gets the edit button and can tick milestones', async () => {
+  test('only the owner gets the edit button and can tick phases', async () => {
     const onToggle = jest.fn();
     await renderWithQuery(<MilestoneList project={project({ milestones: ms }) as any} canToggle onToggle={onToggle} />);
     expect(screen.getByText('Edit roadmap')).toBeTruthy();

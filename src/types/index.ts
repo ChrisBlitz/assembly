@@ -150,7 +150,7 @@ export interface Project {
   /** The whole roadmap's planned length in weeks (any length); it is worked through in sprints of up to 30 days. Needs migration 035. */
   roadmapWeeks?: number;
   /** When Sprint 1 started (the roadmap clock), and which sprint is running now. */
-  roadmapStartedAt?: string; sprintNumber?: number;
+  roadmapStartedAt?: string; sprintNumber?: number; sprintCompletedAt?: string;
   /** When the sprint was started (it needs the three tool links and a teammate). Needs migration 027. */
   sprintStartedAt?: string;
   /** A link to a demo video (YouTube, Loom, Vimeo…). Needs migration 018. */
@@ -289,6 +289,8 @@ export interface Task {
   priority: TaskPriority; blocked: boolean; blockedReason: string; milestoneId?: string;
   /** When it last changed status (migration 035); feeds the weekly check-in. */
   statusChangedAt?: string; completedAt?: string;
+  /** The sprint board (migration 063): which sprint it belongs to, what was planned, submitted and approved. */
+  sprintNo?: number; acceptance?: string; startNote?: string; startedAt?: string; submittedSummary?: string; submittedAt?: string; approvedAt?: string;
 }
 export type TaskPriority = 'low' | 'normal' | 'high';
 export interface ProjectFile { id: string; projectId: string; name: string; path: string; size: number; mime: string; uploadedBy?: string; createdAt: string }

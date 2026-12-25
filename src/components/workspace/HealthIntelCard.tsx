@@ -1,3 +1,4 @@
+import { releasedTasks } from '@/lib/sprintBoard';
 import { AlertTriangle } from 'lucide-react-native';
 import { useMemo } from 'react';
 import { View } from 'react-native';
@@ -27,13 +28,13 @@ function Stat({ value, label, alert }: { value: string; label: string; alert?: b
 }
 
 /**
- * Project health, measured from the team's own records: finished tasks and milestones, open blockers, overdue work,
+ * Project health, measured from the team's own records: finished tasks and phases, open blockers, overdue work,
  * contributions waiting for review, who is checking in, and the tasks finished in each sprint. The level follows fixed
  * rules (lib/healthIntel.ts); each risk comes with the obvious next step. Nothing here is a model's guess.
  */
 export function HealthIntelCard({ project, meId }: { project: Project; meId: string }) {
   const member = project.team.some((t) => t.userId === meId);
-  const tasks = useTasks(project.id, member).data ?? [];
+  const tasks = releasedTasks(useTasks(project.id, member).data ?? [], project);
   const pulse = usePulseStatus(project.id, member).data ?? [];
   const reviews = useSprintReviews(project.id, member).data ?? [];
   const users = useStore((s) => s.users);
@@ -57,7 +58,7 @@ export function HealthIntelCard({ project, meId }: { project: Project; meId: str
         <Text variant="caption" className="mb-1.5 text-[13px]">of planned work finished</Text>
       </View>
       <View className="flex-row flex-wrap gap-2">
-        <Stat value={`${h.milestones.done} / ${h.milestones.total}`} label="Milestones done" />
+        <Stat value={`${h.milestones.done} / ${h.milestones.total}`} label="Phases done" />
         <Stat value={`${h.tasks.done} / ${h.tasks.total}`} label="Tasks done" />
         <Stat value={String(h.openBlockers)} label="Open blockers" alert={h.openBlockers > 0} />
         <Stat value={String(h.overdueTasks)} label="Overdue tasks" alert={h.overdueTasks > 0} />
@@ -66,10 +67,10 @@ export function HealthIntelCard({ project, meId }: { project: Project; meId: str
       </View>
       {h.sprintTrend.length > 0 ? (
         <View className="gap-1.5">
-          <Text variant="caption" className="text-[12px]">Tasks finished per sprint</Text>
+          <Text variant="caption" className="text-[12px]">Tasks finished per phase</Text>
           <View className="h-14 flex-row items-end gap-2 self-start">
             {h.sprintTrend.map((t) => (
-              <View key={t.sprint} className="flex-1 items-center gap-1" accessibilityLabel={`Sprint ${t.sprint}: ${t.done} tasks finished`}>
+              <View key={t.sprint} className="flex-1 items-center gap-1" accessibilityLabel={`Phase ${t.sprint}: ${t.done} tasks finished`}>
                 <Text variant="caption" className="text-[11px]">{t.done}</Text>
                 <View style={{ height: Math.max(4, (t.done / max) * 34) }} className="w-full rounded bg-ink" />
               </View>
@@ -92,7 +93,7 @@ export function HealthIntelCard({ project, meId }: { project: Project; meId: str
           ))}
         </View>
       ) : <Text variant="caption" className="text-[13px]">No blockers, overdue work or waiting reviews. Nothing to act on.</Text>}
-      <Text variant="caption" className="text-[11.5px] leading-[15px]">Counted from your tasks, milestones and check-ins. Not a prediction.</Text>
+      <Text variant="caption" className="text-[11.5px] leading-[15px]">Counted from your tasks, phases and check-ins. Not a prediction.</Text>
     </View>
   );
 }

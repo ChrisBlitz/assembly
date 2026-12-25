@@ -12,7 +12,7 @@ const open = (onClose = jest.fn()) => render(<FeedbackSheet visible onClose={onC
 describe('feedback', () => {
   test('offers every part of the journey, and cannot be sent without a topic and a real message', async () => {
     await open();
-    for (const t of ['Getting started', 'Finding projects', 'Applying', 'Creating a project', 'Working with my team', 'Tasks and sprints', 'Messages', 'Why I stopped', 'Something missing', 'Something else']) expect(screen.getByText(t)).toBeTruthy();
+    for (const t of ['Getting started', 'Finding projects', 'Applying', 'Creating a project', 'Working with my team', 'Tasks and phases', 'Messages', 'Why I stopped', 'Something missing', 'Something else']) expect(screen.getByText(t)).toBeTruthy();
     await fireEvent.press(screen.getAllByText('Send feedback').slice(-1)[0]); expect(insert).not.toHaveBeenCalled();
     await fireEvent.changeText(screen.getByLabelText('Your feedback'), 'too short');
     await fireEvent.press(screen.getByText('Applying')); await fireEvent.press(screen.getAllByText('Send feedback').slice(-1)[0]); expect(insert).not.toHaveBeenCalled();

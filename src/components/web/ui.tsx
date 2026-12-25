@@ -13,7 +13,7 @@ import { pick } from '@/theme/scheme';
  */
 const MONO = { 400: 'GeistMono_400Regular', 500: 'GeistMono_500Medium' } as const;
 /** The web design sets its sans text in italic; the real italic faces are loaded by `webFonts.web.ts`. */
-const SANS_ITALIC = { 400: 'Geist_400Regular_Italic', 500: 'Geist_500Medium_Italic', 600: 'Geist_600SemiBold_Italic', 700: 'Geist_700Bold_Italic' } as const;
+const SANS_ITALIC = { 400: 'Geist_400Regular', 500: 'Geist_500Medium', 600: 'Geist_600SemiBold', 700: 'Geist_700Bold' } as const;   // upright now (the name is historical)
 export type Tone = 'ink' | 'ink2' | 'ink3' | 'or' | 'orx' | 'red' | 'white' | 'live';
 const TONE: Record<Tone, string> = { ink: colors.ink, ink2: colors.mute, ink3: colors.faint, or: colors.accent, orx: colors.accentInk, red: colors.danger, white: colors.onInk, live: colors.liveInk };
 

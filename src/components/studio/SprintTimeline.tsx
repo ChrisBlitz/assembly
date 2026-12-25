@@ -9,7 +9,7 @@ import { WEB_EXTRA } from '@/theme/webTokens';
 export function SprintTimeline({ drafts, weeks }: { drafts: MilestoneDraft[]; weeks: number }) {
   const W = Math.max(1, weeks);
   const edges = timelineEdges(drafts, W);
-  const summary = drafts.length ? `${drafts.length} milestone${drafts.length === 1 ? '' : 's'} over ${W} week${W === 1 ? '' : 's'}: ${drafts.map((d) => `${d.title.trim() || 'Untitled'} (${weeksLabel(d.startWeek, d.endWeek)})`).join(', ')}` : 'No milestones yet';
+  const summary = drafts.length ? `${drafts.length} phase${drafts.length === 1 ? '' : 's'} over ${W} week${W === 1 ? '' : 's'}: ${drafts.map((d) => `${d.title.trim() || 'Untitled'} (${weeksLabel(d.startWeek, d.endWeek)})`).join(', ')}` : 'No phases yet';
   const byKey = new Map(drafts.map((d) => [d.key, d]));
   return (
     <View accessible accessibilityLabel={summary} style={{ gap: 14 }}>

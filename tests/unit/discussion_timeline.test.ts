@@ -18,7 +18,7 @@ test('mentions are highlighted only for real handles, not inside emails or longe
 test('timeline events read as plain sentences', () => {
   assert.equal(describeEvent({ kind: 'member_joined', detail: 'Frontend' }, 'Maya'), 'Maya joined as Frontend');
   assert.equal(describeEvent({ kind: 'sprint_completed', detail: 'Sprint 1: Shipped auth' }), 'Sprint 1 completed: Shipped auth');
-  assert.equal(describeEvent({ kind: 'milestone_done', detail: 'Auth' }), 'Milestone done: Auth');
+  assert.equal(describeEvent({ kind: 'milestone_done', detail: 'Auth' }), 'Phase done: Auth');
   assert.equal(describeEvent({ kind: 'recruiting_closed' }), 'Recruitment closed');
   assert.equal(describeEvent({ kind: 'shipped' }), 'Shipped 🚀');
 });

@@ -1,3 +1,4 @@
+import { releasedTasks } from '@/lib/sprintBoard';
 import { router } from 'expo-router';
 import { AlertTriangle, Clock, ShieldCheck } from 'lucide-react-native';
 import { View } from 'react-native';
@@ -18,7 +19,7 @@ const dotOf = (h: keyof typeof HEALTH) => (h === 'active' ? 'shp' : h === 'warni
 function DayRing({ day, total }: { day: number; total: number }) {
   const size = 132, r = 58, c = 2 * Math.PI * r;
   return (
-    <View accessibilityRole="image" accessibilityLabel={`Sprint day ${day} of ${total}`} style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+    <View accessibilityRole="image" accessibilityLabel={`Phase day ${day} of ${total}`} style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
       <Svg width={size} height={size} style={{ position: 'absolute' }}>
         <Circle cx={66} cy={66} r={r} stroke={colors.raised} strokeWidth={10} fill="none" />
         <Circle cx={66} cy={66} r={r} stroke={colors.ink} strokeWidth={10} fill="none" strokeLinecap="round" strokeDasharray={`${(c * day) / total} ${c}`} transform="rotate(-90 66 66)" />
@@ -35,7 +36,8 @@ function DayRing({ day, total }: { day: number; total: number }) {
  */
 export function SprintOverview({ project, me }: { project: Project; me: User }) {
   const users = useStore((s) => s.users);
-  const { data: tasks = [] } = useTasks(project.id);
+  const { data: allT = [] } = useTasks(project.id);
+  const tasks = releasedTasks(allT, project);
   const member = project.team.some((t) => t.userId === me.id);
   const pulse = usePulseStatus(project.id, member);
   const clock = sprintClock(project);
@@ -82,7 +84,7 @@ export function SprintOverview({ project, me }: { project: Project; me: User }) 
               <Tx s={13} w={500}>Sprint {project.sprintNumber ?? 1}</Tx>
               <Meta>{clock.over ? 'Ended' : `Ends ${short(clock.endsOn)}`}</Meta>
             </>
-          ) : <View style={{ height: 132, justifyContent: 'center' }}><Tx s={13} tone="ink3" style={{ textAlign: 'center' }}>Sprint not started</Tx></View>}
+          ) : <View style={{ height: 132, justifyContent: 'center' }}><Tx s={13} tone="ink3" style={{ textAlign: 'center' }}>Phase not started</Tx></View>}
         </View>
         <View style={{ flex: 1, minWidth: 0, gap: 16 }}>
           {rows.length > 0 ? (

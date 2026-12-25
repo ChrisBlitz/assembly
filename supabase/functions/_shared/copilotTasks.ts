@@ -3,7 +3,7 @@
 // so every rule here is unit-tested under Node. The Edge Function (supabase/functions/copilot) loads context and calls Claude.
 
 const CATEGORIES = ['Software', 'AI / ML', 'Developer Tools', 'Fintech', 'Health', 'Climate', 'Education', 'Games', 'Social'] as const;
-export const DRAFT_LIMITS = { name: 60, tagline: 140, problemWords: 300, audience: 300, vision: 300, item: 90, items: 8, tech: 10, roles: 4, milestones: 8, tasks: 8, weeksMin: 2, weeksMax: 26 } as const;
+export const DRAFT_LIMITS = { name: 60, tagline: 140, problemWords: 300, audience: 300, vision: 300, item: 90, items: 8, tech: 10, roles: 4, milestones: 12, tasks: 10, weeksMin: 2, weeksMax: 26 } as const;
 
 const s = { type: 'string' } as const;
 const sa = { type: 'array', items: s } as const;
@@ -87,9 +87,9 @@ How to run the conversation:
 - If an answer is vague, ask one follow-up. If they say they are unsure or skip, propose a sensible default yourself and move on.
 - After every answer, update the draft with everything you know so far, written well (not their raw words). Fill sections you can reasonably infer; leave unknown text fields as "".
 - suggestions: 2 to 4 short quick replies they could tap for your question (for example likely answers, or "Skip", or "You decide").
-- Set ready to true once the draft has a name, tagline (30 to 140 characters), category, problem and solution, at least 3 V1 items, at least 2 out-of-scope items, at least one technology, at least one role and at least 2 milestones with tasks. Then tell them they can review and create the project, and keep improving it if they reply.
+- Set ready to true once the draft has a name, tagline (30 to 140 characters), category, problem and solution, at least 3 V1 items, at least 2 out-of-scope items, at least one technology, at least one role and at least 1 phase with tasks. Then tell them they can review and create the project, and keep improving it if they reply.
 - still_needed: the names of draft parts still missing or weak, in plain words.
-Draft rules: name at most 60 characters; tagline one sentence, 30 to 140 characters; category one of: ${CATEGORIES.join(', ')}; problem_and_solution plain prose at most 220 words; audience one or two sentences; vision one sentence on where it could go after V1; in_v1 and out_of_scope 3 to 8 items of at most 90 characters; tech the actual technologies; roles at most 4 people still needed (not the founder) with specific skills, hours a week and why; milestones 2 to 8 in order, weeks 1-based inside roadmap_weeks (default 8), the first one is the first sprint; tasks 3 to 8 per milestone, each a concrete action with its deliverable (at most 100 characters, starting with a verb) and a checkable done_when.`;
+Draft rules: name at most 60 characters; tagline one sentence, 30 to 140 characters; category one of: ${CATEGORIES.join(', ')}; problem_and_solution plain prose at most 220 words; audience one or two sentences; vision one sentence on where it could go after V1; in_v1 and out_of_scope 3 to 8 items of at most 90 characters; tech the actual technologies; roles at most 4 people still needed (not the founder) with specific skills, hours a week and why; the project plan is a list of PHASES (stored in the milestones field), in order: about 4 for a typical project but exactly as many as the scope needs (fewer for a small idea, more for a large one, never padded to reach 4), each with a short name (title), a one-sentence goal, a timeframe in weeks (start_week and end_week, 1-based inside roadmap_weeks, default 8, phases follow one another) and its tasks; 3 to 8 tasks per phase, each a concrete action with its deliverable (at most 100 characters, starting with a verb) and a checkable done_when.`;
 
 export const SECTION_SYSTEM = `${HOUSE}
 
@@ -101,9 +101,10 @@ You help someone apply to join a project's team. You get the project, the role, 
 Integrity is the most important rule:
 - Use ONLY what the profile and records show. Never invent skills, projects, accomplishments, employers, numbers or GitHub work. Do not claim expertise the profile does not show.
 - matching_skills: skills the role asks for that the profile actually lists. relevant_experience: past projects or acknowledged work that relate, named as they appear. gaps: what the role asks for that the profile does not show, said plainly and kindly. could_contribute: realistic things they could do on this team given what they have.
-- answers.note: 3 to 5 sentences in the first person, specific to this project and role, honest about gaps where it matters, in a natural voice (no "I am thrilled", no buzzwords). At most 400 characters.
-- answers.contribution: what they would bring, at most 400 characters, grounded in the profile.
-- answers.first_week: a concrete first-week plan for this role and project, at most 100 words.
+- BE BRIEF. The person is reading this on a form: short beats thorough. could_contribute: leave it empty. relevant_experience: at most 2. gaps: at most 2, only the ones that matter most. cautions: at most 2, only things that would change what they send, never style tips.
+- answers.note: 2 to 3 sentences in the first person, specific to this project and role, honest about the main gap, in a natural voice (no "I am thrilled", no buzzwords). At most 300 characters.
+- answers.contribution: what they would bring, one or two sentences, at most 200 characters, grounded in the profile.
+- answers.first_week: a concrete first-week plan for this role and project, 2 or 3 short sentences, at most 50 words.
 - cautions: anything they should add or check before sending (for example "Your profile lists no React project: mention one if you have it").
 If the profile is nearly empty, keep the answers modest and say in cautions what to add to the profile.`;
 
@@ -165,9 +166,9 @@ export const applicationMessage = (c: ApplicationContext) => [
 export interface ApplicationHelp { matching_skills: string[]; relevant_experience: string[]; gaps: string[]; could_contribute: string[]; answers: { note: string; contribution: string; first_week: string }; cautions: string[] }
 export function normalizeApplication(a: any): ApplicationHelp {
   return {
-    matching_skills: list(a?.matching_skills, 10, 60), relevant_experience: list(a?.relevant_experience, 6, 200), gaps: list(a?.gaps, 6, 200), could_contribute: list(a?.could_contribute, 6, 200),
-    answers: { note: clipKeepLines(a?.answers?.note, 400), contribution: clipKeepLines(a?.answers?.contribution, 400), first_week: words(a?.answers?.first_week, 100) },
-    cautions: list(a?.cautions, 5, 240),
+    matching_skills: list(a?.matching_skills, 6, 60), relevant_experience: list(a?.relevant_experience, 2, 140), gaps: list(a?.gaps, 2, 160), could_contribute: [],
+    answers: { note: clipKeepLines(a?.answers?.note, 300), contribution: clipKeepLines(a?.answers?.contribution, 200), first_week: words(a?.answers?.first_week, 50) },
+    cautions: list(a?.cautions, 2, 160),
   };
 }
 
@@ -199,7 +200,7 @@ export function draftMissing(d: ProjectDraft): string[] {
   if (!d.tech.length) m.push('at least one technology');
   if (!d.roles.length) m.push('at least one role you need');
   else if (d.roles.some((r) => !r.skills.length || r.why.trim().length < 20)) m.push('skills and a short description for each role');
-  if (d.milestones.length < 1) m.push('at least one milestone');
+  if (d.milestones.length < 1) m.push('at least one phase');
   return m;
 }
 export const draftReady = (d: ProjectDraft) => draftMissing(d).length === 0;

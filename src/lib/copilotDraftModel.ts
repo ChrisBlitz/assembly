@@ -27,7 +27,7 @@ export function draftMissing(d: ProjectDraft): string[] {
   if (!d.tech.length) m.push('at least one technology');
   if (!d.roles.length) m.push('at least one role you need');
   else if (d.roles.some((r) => !r.skills.length || r.why.trim().length < 20)) m.push('skills and a short description for each role');
-  if (d.milestones.length < 1) m.push('at least one milestone');
+  if (d.milestones.length < 1) m.push('at least one phase');
   return m;
 }
 

@@ -254,7 +254,7 @@ export default function Create() {
     const r = suggestRoadmap({ name: title, tagline: pitch, description, category: category ?? undefined, techStack: tech, roles: roles.map((t) => ({ title: t, skills: infoOf(t).skills.split(',').map((x) => x.trim()) })), weeks });
     setKind(r.kind); setDrafts(r.milestones);
   };
-  /** A new timeline keeps the founder's milestones and order, and re-spreads their weeks across it. */
+  /** A new timeline keeps the founder's phases and order, and re-spreads their weeks across it. */
   const changeWeeks = (w: number) => {
     setRoadmapWeeks(w);
     setDrafts((ds) => { const spans = spreadWeeks(ds.map((d) => Math.max(1, d.endWeek - d.startWeek + 1)), w); return ds.map((d, i) => ({ ...d, ...spans[i] })); });
@@ -274,7 +274,7 @@ export default function Create() {
     const to = fromReview ? LAUNCH : step + 1;
     setFromReview(false); goTo(to);
   };
-  const back = () => { if (step === 1 && visionTab === 1) { setVisionTab(0); scrollRef.current?.scrollTo?.({ y: 0, animated: false }); return; } if (step > 0) goTo(step - 1); else router.navigate('/'); };
+  const back = () => { if (step === 1 && visionTab === 1) { setVisionTab(0); scrollRef.current?.scrollTo?.({ y: 0, animated: false }); return; } if (step > 0) goTo(step - 1); else { setChosen(false); setRestoredAt(null); } };
   const edit = (to: number, sub?: number) => { setFromReview(true); setVisionTab(sub ?? 0); goTo(to); };
 
   const publish = async (asDraft = false) => {
@@ -315,25 +315,28 @@ export default function Create() {
 
   const lastFill = useRef<{ description: string; mvpIn: string; mvpOut: string } | null>(null);
   // The Copilot's plan fills the vision and the roadmap. Roles are added only if the founder has none yet.
-  const applyPlan = (plan: Plan) => {
+  const applyPlan = (plan: Plan, keepProblem = false) => {
     const f = planToForm(plan);
-    setDescription(f.description); setMvpIn(f.mvpIn); setMvpOut(f.mvpOut);
+    // The founder's own problem and solution is never overwritten: the plan is built around it and fills in the rest.
+    if (!keepProblem) setDescription(f.description);
+    setMvpIn(f.mvpIn); setMvpOut(f.mvpOut);
     setRoadmapWeeks(f.roadmapWeeks); setDrafts(f.drafts); setRoadmapTouched(true); setErrors({});
-    lastFill.current = { description: f.description, mvpIn: f.mvpIn, mvpOut: f.mvpOut };
+    lastFill.current = { description: keepProblem ? '' : f.description, mvpIn: f.mvpIn, mvpOut: f.mvpOut };
     if (roles.length === 0 && f.roles.length) {
       const picked = f.roles.slice(0, LIMITS.roles);
       setRoles(picked.map((r) => r.title));
       setRoleInfo(Object.fromEntries(picked.map((r) => [r.title, { hours: r.hours, description: r.description, skills: r.skills }])));
     }
-    success(); toast.show({ title: 'Plan added', message: 'Check the problem, scope and milestones, then continue.' });
+    success(); toast.show({ title: 'Plan added', message: 'Check the problem, scope and phases, then continue.' });
   };
   const choosePlan = (plan: Plan) => {
     // Generating again over the Copilot's own unedited text needs no question; replacing what the founder wrote does.
     const untouched = lastFill.current && lastFill.current.description === description && lastFill.current.mvpIn === mvpIn && lastFill.current.mvpOut === mvpOut;
-    const hasText = !untouched && (description.trim() || mvpIn.trim() || mvpOut.trim());
-    if (!hasText) { applyPlan(plan); return; }
-    Alert.alert('Replace what you have written?', 'The Copilot’s plan replaces the problem, scope, timeline and milestones you wrote. Roles you added stay.', [
-      { text: 'Keep mine', style: 'cancel' }, { text: 'Replace with the plan', onPress: () => applyPlan(plan) },
+    const keepProblem = !untouched && description.trim().length > 0;
+    const hasScope = !untouched && (mvpIn.trim() || mvpOut.trim());
+    if (!hasScope) { applyPlan(plan, keepProblem); return; }
+    Alert.alert('Replace your scope and phases?', `${keepProblem ? 'Your problem and solution stays exactly as you wrote it. ' : ''}The Copilot’s plan replaces the scope, timeline and phases. Roles you added stay.`, [
+      { text: 'Keep mine', style: 'cancel' }, { text: 'Replace with the plan', onPress: () => applyPlan(plan, keepProblem) },
     ]);
   };
 
@@ -462,11 +465,11 @@ export default function Create() {
       </View>
     </View>,
 
-    // 1 — Vision (and the first sprint)
+    // 1 — Vision (and the project plan)
     <View key="vision" style={{ gap: roomy ? 30 : 24 }}>
       <View style={{ flexDirection: 'row', gap: 6, padding: 5, borderRadius: 14, backgroundColor: WEB_EXTRA.sunken, alignSelf: 'flex-start' }} accessibilityLabel="Parts of this stage">
-        {['The vision', 'Your first sprint'].map((n, i) => (
-          <PressableScale key={n} onPress={() => { setVisionTab(i); }} haptic={false} accessibilityLabel={i === 0 ? 'Show the vision' : 'Show your first sprint'}>
+        {['The vision', 'Project plan'].map((n, i) => (
+          <PressableScale key={n} onPress={() => { setVisionTab(i); }} haptic={false} accessibilityLabel={i === 0 ? 'Show the vision' : 'Show the project plan'}>
             <View style={{ paddingHorizontal: 18, paddingVertical: 10, borderRadius: 10, backgroundColor: visionTab === i ? colors.surface : 'transparent', borderWidth: visionTab === i ? 1 : 0, borderColor: colors.line }}><Text variant="strong" style={{ fontSize: 14.5, fontWeight: visionTab === i ? '600' : '400', color: visionTab === i ? colors.ink : colors.mute }}>{n}</Text></View>
           </PressableScale>
         ))}
@@ -490,20 +493,16 @@ export default function Create() {
       </Block>
         </View>
       ) : (
-      <View accessibilityLabel="Your first sprint" style={{ backgroundColor: WEB_EXTRA.sunken, borderRadius: 20, padding: roomy ? 28 : 18, gap: 20 }}>
+      <View accessibilityLabel="Project plan" style={{ backgroundColor: WEB_EXTRA.sunken, borderRadius: 20, padding: roomy ? 28 : 18, gap: 20 }}>
         <View style={{ gap: 4 }}>
-          <Text variant="label">Your first sprint</Text>
-          <Text variant="hero" accessibilityRole="header" style={[serif, { fontSize: roomy ? 32 : 24, lineHeight: roomy ? 36 : 29 }]}>How you’ll get started</Text>
-          <Text variant="body" style={{ fontSize: roomy ? 15.5 : 14 }}>Assembly suggests milestones from your idea. Change anything; you approve the plan by publishing.</Text>
+          <Text variant="label">Project plan</Text>
+          <Text variant="hero" accessibilityRole="header" style={[serif, { fontSize: roomy ? 32 : 24, lineHeight: roomy ? 36 : 29 }]}>Your phases</Text>
+          <Text variant="body" style={{ fontSize: roomy ? 15.5 : 14 }}>Your plan is a short list of phases, each with a timeframe and the tasks needed to finish it. Rename, reorder, add or remove anything. You approve it by publishing.</Text>
         </View>
         <View style={{ flexDirection: roomy ? 'row' : 'column', gap: 12 }}>
           <View style={{ flex: 1, backgroundColor: colors.surface, borderRadius: 14, padding: 16, gap: 6 }}>
             <View className="flex-row items-center justify-between"><Text variant="strong" className="text-[14.5px]">Expected timeline</Text><Stepper value={roadmapWeeks} min={1} max={104} suffix="wk" onChange={changeWeeks} /></View>
-            <Text variant="caption" className="text-[12.5px]">Any length. You work through it in sprints of up to {SPRINT_MAX_DAYS} days{roadmapWeeks * 7 > SPRINT_MAX_DAYS ? `, about ${Math.ceil((roadmapWeeks * 7) / SPRINT_MAX_DAYS)} sprints` : ''}, with a short review between them.</Text>
-          </View>
-          <View style={{ flex: 1, backgroundColor: colors.surface, borderRadius: 14, padding: 16, gap: 6 }}>
-            <View className="flex-row items-center justify-between"><Text variant="strong" className="text-[14.5px]">Proposed sprint length</Text><Stepper value={sprintDays} min={SPRINT_MIN_DAYS} max={SPRINT_MAX_DAYS} suffix="days" onChange={setSprintDays} /></View>
-            <Text variant="caption" className="text-[12.5px]">A proposal. The clock starts only when you press Start sprint · up to {SPRINT_MAX_DAYS} days</Text>
+            <Text variant="caption" className="text-[12.5px]">How long the whole plan takes. The phases split it up, and you can add more phases after you launch.</Text>
           </View>
         </View>
         <SprintTimeline drafts={drafts} weeks={roadmapWeeks} />
@@ -580,7 +579,7 @@ export default function Create() {
         ['Name and pitch', ok(e0, 'title', 'pitch', 'category', 'tech')],
         ['Problem and solution', ok(e1, 'problem', 'mvpIn', 'mvpOut')],
         [`${roles.length} role${roles.length === 1 ? '' : 's'} with skills and hours`, ok(e2, 'roles')],
-        [`First sprint has ${drafts.length} milestone${drafts.length === 1 ? '' : 's'}`, ok(e1, 'roadmap')],
+        [`Project plan has ${drafts.length} phase${drafts.length === 1 ? '' : 's'}`, ok(e1, 'roadmap')],
         ['Collaboration settings', ok(e3, 'communication', 'country', 'languages')],
       ];
       return (
@@ -607,8 +606,8 @@ export default function Create() {
                   {roles.map((r) => <View key={r} style={{ flexGrow: 1, flexBasis: 220, borderWidth: 1, borderColor: colors.line, borderRadius: 12, padding: 14, gap: 2 }}><Text variant="strong" style={{ fontSize: 15.5 }}>{r}</Text><Text variant="caption" className="font-mono" style={{ fontSize: 12.5 }}>{infoOf(r).hours} h/wk</Text>{infoOf(r).description.trim() ? <Text variant="body" style={{ fontSize: 14 }} numberOfLines={2}>{infoOf(r).description.trim()}</Text> : null}<Text variant="caption" style={{ fontSize: 12.5 }}>{infoOf(r).skills}</Text></View>)}
                 </View>
               </Review>
-              <Review label="First sprint" to={1} sub={1} edit={edit} roomy={false}>
-                <Text variant="caption" style={{ fontSize: 13.5 }}>{roadmapWeeks}-week roadmap · first sprint {sprintDays} days · the clock starts when you start it</Text>
+              <Review label="Project plan" to={1} sub={1} edit={edit} roomy={false}>
+                <Text variant="caption" style={{ fontSize: 13.5 }}>{roadmapWeeks}-week plan · {drafts.length} {drafts.length === 1 ? 'phase' : 'phases'}</Text>
                 <SprintTimeline drafts={drafts} weeks={roadmapWeeks} />
               </Review>
               <Review label="Collaboration" to={3} edit={edit} roomy={false} last>
@@ -635,7 +634,7 @@ export default function Create() {
             <View style={{ backgroundColor: WEB_EXTRA.sunken, borderRadius: 14, padding: 20, gap: 6 }}>
               <Text variant="strong" style={{ fontSize: 15 }}>What happens next</Text>
               <Text variant="body" style={{ fontSize: 14 }}>Your project goes live in Discover. Applicants appear in Manage, under Roles and applicants. You approve each one.</Text>
-              <Text variant="caption" style={{ fontSize: 13, marginTop: 4 }}>Launching also approves your first-sprint roadmap. You can change the roadmap, tech and links any time after posting.{tpl ? ` Started from the ${tpl.name} template.` : ''}</Text>
+              <Text variant="caption" style={{ fontSize: 13, marginTop: 4 }}>Launching also approves your project plan. You can change the phases, tech and links any time after posting.{tpl ? ` Started from the ${tpl.name} template.` : ''}</Text>
             </View>
           </View>
         </View>
@@ -645,7 +644,7 @@ export default function Create() {
 
   const nextName = STEPS[step + 1];
   const launchLabel = `Launch ${title.trim() || 'project'}`;
-  const primaryLabel = step === LAUNCH ? (busy ? 'Publishing…' : launchLabel) : fromReview ? 'Back to review' : step === 1 && visionTab === 0 ? (roomy ? 'Continue to your first sprint' : 'Continue') : roomy ? `Continue to ${nextName}` : 'Continue';
+  const primaryLabel = step === LAUNCH ? (busy ? 'Publishing…' : launchLabel) : fromReview ? 'Back to review' : step === 1 && visionTab === 0 ? (roomy ? 'Continue to the project plan' : 'Continue') : roomy ? `Continue to ${nextName}` : 'Continue';
   const onPrimary = step === LAUNCH ? () => publish(false) : next;
   const backLabel = step === 0 ? 'Cancel' : step === 1 && visionTab === 1 ? 'Back to the vision' : roomy ? `Back to ${STEPS[step - 1]}` : 'Back';
 
@@ -800,7 +799,7 @@ function CreateChooser({ roomy, onScratch }: { roomy: boolean; onScratch: () => 
         <Text variant="body" style={{ fontSize: 15 }}>Turn an idea into a project people can understand, join and build with you.</Text>
       </View>
       <View style={{ flexDirection: roomy ? 'row' : 'column', gap: 16, alignItems: 'stretch' }}>
-        {card('Create with Copilot', 'Tell Copilot your idea in a short conversation. It writes the pitch, the problem and solution, what V1 includes, the people you need and your first sprint, and you edit everything before it goes live.', 'Create with Copilot', () => router.push('/create-copilot' as never), true)}
+        {card('Create with Copilot', 'Tell Copilot your idea in a short conversation. It writes the pitch, the problem and solution, what V1 includes, the people you need and a project plan with phases, and you edit everything before it goes live.', 'Create with Copilot', () => router.push('/create-copilot' as never), true)}
         {card('Start from scratch', 'Fill in the project form yourself, step by step. AI is optional there: you can ignore it completely.', 'Start from scratch', onScratch)}
       </View>
     </ScrollView>

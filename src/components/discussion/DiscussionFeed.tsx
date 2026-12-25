@@ -37,7 +37,7 @@ export function DiscussionFeed({ projectId, members, meId, ownerId }: { projectI
             <Text variant="caption" className="text-center text-[13px]">Share a decision, ask a question or say what you’re picking up next.</Text>
           </View>
         ) : (
-          <View className="rounded-[14px] border border-line bg-surface p-3.5">
+          <View className="px-1">
             <CommentThread items={items.map((p) => ({ ...p }))} users={members} meId={meId} ownerId={ownerId} onDelete={async (id) => { await deletePost(id); await refresh(); }} onRetry={(id) => { const p = q.data?.find((x) => x.id === id); if (p) q.retry(p).catch(() => {}); }} />
           </View>
         )}

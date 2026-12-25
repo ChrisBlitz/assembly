@@ -14,7 +14,7 @@ import type { Milestone, User } from '@/types';
 
 export type MilestoneTarget = { kind: 'new'; position: number; startWeek: number } | { kind: 'edit'; milestone: Milestone };
 
-/** The founder's editor for one milestone: what it is, the weeks it covers, its deadline and who owns it. */
+/** The founder's editor for one phase: what it is, the weeks it covers, its deadline and who owns it. */
 export function MilestoneSheet({ projectId, target, team, weeks, onClose, onChanged }: { projectId: string; target: MilestoneTarget | null; team: User[]; weeks: number; onClose: () => void; onChanged: () => Promise<unknown> }) {
   const m = target?.kind === 'edit' ? target.milestone : null;
   // The parent remounts this sheet (key) for each milestone, so the form starts from that milestone's values.
@@ -28,18 +28,18 @@ export function MilestoneSheet({ projectId, target, team, weeks, onClose, onChan
   };
   const save = () => {
     const e: typeof errors = {};
-    if (!title.trim()) e.title = 'Give the milestone a title.';
+    if (!title.trim()) e.title = 'Give the phase a title.';
     if (deadline.trim() && !isIsoDate(deadline.trim())) e.deadline = 'Use the format YYYY-MM-DD.';
     setErrors(e); if (Object.keys(e).length) { warn(); return; }
     const fields = { title, details, startWeek: start, endWeek: end, targetOn: deadline.trim() || null };
-    return m ? run(() => updateMilestone(m.id, { ...fields, assigneeId: owner }), 'Couldn’t save the milestone')
-      : run(() => addMilestone(projectId, { ...fields, position: target?.kind === 'new' ? target.position : 0 }), 'Couldn’t add the milestone');
+    return m ? run(() => updateMilestone(m.id, { ...fields, assigneeId: owner }), 'Couldn’t save the phase')
+      : run(() => addMilestone(projectId, { ...fields, position: target?.kind === 'new' ? target.position : 0 }), 'Couldn’t add the phase');
   };
   return (
-    <Sheet visible={!!target} onClose={onClose} title={m ? 'Edit milestone' : 'New milestone'}>
+    <Sheet visible={!!target} onClose={onClose} title={m ? 'Edit phase' : 'New phase'}>
       <View className="gap-4">
         <Field label="Title *" value={title} onChangeText={(v) => { setTitle(v); setErrors({}); }} placeholder="e.g. Core Development" maxLength={120} counter={120} error={errors.title} />
-        <Field label="What does done look like?" help="The result that means this milestone is finished." multiline value={details} onChangeText={setDetails} maxLength={300} counter={300} />
+        <Field label="What does done look like?" help="The result that means this phase is finished." multiline value={details} onChangeText={setDetails} maxLength={300} counter={300} />
         <View className="flex-row items-center justify-between"><Text variant="caption">From week</Text><Stepper value={start} min={1} max={weeks} suffix="" onChange={(n) => { setStart(n); setEnd((e) => Math.max(n, e)); }} /></View>
         <View className="flex-row items-center justify-between"><Text variant="caption">To week</Text><Stepper value={end} min={start} max={weeks} suffix="" onChange={setEnd} /></View>
         <Field label="Deadline (optional)" value={deadline} onChangeText={(v) => { setDeadline(v); setErrors({}); }} placeholder="YYYY-MM-DD" autoCapitalize="none" autoCorrect={false} error={errors.deadline} hint="Set automatically from the weeks when Sprint 1 starts. Change it here any time." />
@@ -52,8 +52,8 @@ export function MilestoneSheet({ projectId, target, team, weeks, onClose, onChan
             </View>
           </View>
         ) : null}
-        <Button label={busy ? 'Saving…' : m ? 'Save' : 'Add milestone'} full disabled={busy} onPress={save} />
-        {m ? <Button label="Remove milestone" variant="danger" full disabled={busy} onPress={() => Alert.alert('Remove this milestone?', 'Its tasks stay on the board without a milestone.', [{ text: 'Keep it', style: 'cancel' }, { text: 'Remove', style: 'destructive', onPress: () => run(() => removeMilestone(m.id), 'Couldn’t remove it') }])} /> : null}
+        <Button label={busy ? 'Saving…' : m ? 'Save' : 'Add phase'} full disabled={busy} onPress={save} />
+        {m ? <Button label="Remove phase" variant="danger" full disabled={busy} onPress={() => Alert.alert('Remove this phase?', 'Its tasks stay on the board without a phase.', [{ text: 'Keep it', style: 'cancel' }, { text: 'Remove', style: 'destructive', onPress: () => run(() => removeMilestone(m.id), 'Couldn’t remove it') }])} /> : null}
       </View>
     </Sheet>
   );

@@ -972,6 +972,30 @@ Built on the website only (no phone work). Every database rule lives in `supabas
 
 Deferred on purpose: moving ranking to the server (only matters beyond about 10,000 projects, and today's ranking is fast and tested), and Copilot reading direct messages (never).
 
+## 15C. The sprint board (25 December 2026)
+
+A founder-led sprint workflow on the website. All rules live in `supabase/proposed/063a` and `063` (the screens only reflect them). Mobile apps are untouched.
+
+**Flow:** founder plans a sprint and writes and assigns its tasks, then releases it. Members start and submit their own tasks (each asks for a written note). Only the founder approves. The sprint completes only when every task is approved. The founder then releases the next one.
+
+| Rule | How it is enforced |
+|---|---|
+| Only the founder creates, edits, assigns, reassigns and deletes tasks, and plans sprints | row-level security on `tasks` and `sprint_plans` (unchanged for tasks) |
+| Every task belongs to one sprint; members see only released sprints; future tasks stay hidden | `tasks.sprint_no` and the read policy (`sprint_no <= projects.sprint_number`) |
+| One active sprint | a single sprint counter on the project |
+| Status changes only by `start_task` (assignee, To Do to In Progress, note of 10+ characters), `submit_task` (assignee, In Progress to In Review, summary of 20+ characters, optional https link), `review_task` (founder only: approve to Completed, or send back with 10+ characters of feedback) | a trigger refuses any direct status change, even by the founder; `set_task_status` is closed |
+| Nothing is overwritten | every start, submission, request and approval is kept in `task_events` |
+| A sprint cannot complete with unapproved tasks; the next cannot be released before completion | `complete_project_sprint`, `release_next_sprint` (row-locked, so two clicks cannot race) |
+| A finished sprint is closed to new tasks; planning is limited to 5 sprints ahead | trigger on `tasks` |
+
+**Board:** four columns (To Do, In Progress, In Review, Completed) with small cards (title, one line, owner, priority dot). Drag To Do to In Progress opens "Start working on this task"; In Progress to In Review opens "Submit task for review"; the founder drags In Review to Completed (approve) or back to In Progress (request changes). Invalid drops explain why and the card stays put. Clicking any card opens it, and its buttons do the same moves (keyboard and touch alternative). The header shows the sprint name, objective, dates and progress (reviews are not counted as completed). "Plan" (founder only) holds future sprints. Existing tasks join the current sprint; none are deleted.
+
+**Not done:** native drag on phones (the website only), and the apply/Production steps below, which need the owner.
+
+**Board redesign (25 Dec 2026, web only, no new database changes).** By status is the default view. A sprint header shows the sprint's name, a status pill (Draft, Active or Completed, separate from the project's stage), objective, dates, progress ("4 of 8 approved"), and only real attention chips (awaiting review, blocked, check-in due). Founders get a sprint selector to view earlier sprints (read-only) and drafts, plus Plan sprints, Complete sprint and Release. Cards show priority, title, two lines of description, owner and due date; columns scroll and narrow windows show one status at a time. A task opens in a read-first drawer (details, acceptance criteria, work plan, submission, founder feedback, history); the founder edits on request and can choose the task's sprint. By teammate is now a workload overview (count, progress, tasks by status, blocked and review flags, "heavy load" over 6 open tasks); only the founder can drag a task onto a teammate, and the database refuses anyone else. Overview picks one sprint at a time with status tabs. Text on the website is upright (the phone apps keep their italics). The empty Contribution review and History cards no longer sit under the board.
+
+Tested: 51 database checks (`sprint_board_proposed.test.mjs`), 9 rule unit tests, 8 board component tests, plus the updated workspace tests and a real-browser check of the drag popups and the invalid-drop message.
+
 ## 16. Non-goals and risks
 
 ### Non-goals (for now)

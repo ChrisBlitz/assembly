@@ -1,7 +1,7 @@
 import { useFocusEffect, usePathname } from 'expo-router';
 import { useCallback } from 'react';
 import { useWindowDimensions, type TextStyle, type ViewStyle } from 'react-native';
-import { pageZoom } from '@/lib/pageZoom';
+import { usePageZoom } from '@/lib/pageZoom';
 import type { PageKind, Shell } from './layout';
 
 /**
@@ -25,7 +25,7 @@ const MAX: Record<PageKind, number> = { wide: 1320, detail: 1160, reading: 840, 
 
 export function useShell(): Shell {
   const { width: windowWidth } = useWindowDimensions();
-  const width = windowWidth / pageZoom(); // what is really on screen once the page zoom is applied
+  const width = windowWidth / usePageZoom(); // what is really on screen once the page zoom is applied
   const desktop = width >= 1024;
   const wide = width >= 768;
   const pathname = usePathname();

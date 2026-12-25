@@ -31,7 +31,7 @@ export function MilestoneList({ project, canToggle, onToggle, isMember = false, 
   const [editing, setEditing] = useState(false);
   const ms = project.milestones;
   if (ms.length === 0) {
-    return <View className="rounded-[16px] border border-dashed border-line p-5"><Text variant="strong">No milestones yet</Text><Text variant="meta" className="mt-0.5">{canToggle ? 'Add them from Manage Project to give the team a roadmap.' : 'The team hasn’t shared a roadmap yet.'}</Text></View>;
+    return <View className="rounded-[16px] border border-dashed border-line p-5"><Text variant="strong">No phases yet</Text><Text variant="meta" className="mt-0.5">{canToggle ? 'Add them from Manage Project to give the team a roadmap.' : 'The team hasn’t shared a roadmap yet.'}</Text></View>;
   }
 
   const road = buildRoadmap(project, progress.data);
@@ -44,7 +44,7 @@ export function MilestoneList({ project, canToggle, onToggle, isMember = false, 
         <Text variant="strong" className="mt-1 text-[15px] leading-[21px]">{road.goal}</Text>
         <View className="mb-1.5 mt-3.5 h-2 overflow-hidden rounded-full bg-line"><View style={{ width: `${Math.round(road.overallPct * 100)}%` }} className="h-2 rounded-full bg-ink" /></View>
         <View className="flex-row items-center justify-between">
-          <Text variant="caption" className="text-[12.5px]">{road.doneCount} of {road.total} milestones</Text>
+          <Text variant="caption" className="text-[12.5px]">{road.doneCount} of {road.total} phases</Text>
           {road.nextUp ? <Text variant="caption" className="ml-3 flex-1 text-right text-[12.5px]" numberOfLines={1}>{road.nextUp.status === 'active' ? 'Now' : 'Next'}: {road.nextUp.milestone.title}</Text> : null}
         </View>
         {canToggle ? <View className="mt-3.5 self-start"><Button label="Edit roadmap" variant="secondary" size="sm" onPress={() => setEditing(true)} /></View> : null}

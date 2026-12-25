@@ -41,10 +41,10 @@ export function projectHealth(p: HealthInput, now: number = Date.now()): HealthI
 
   const today = iso(new Date(now));
   const overdue = p.milestones.filter((m) => !m.done && !!m.targetOn && m.targetOn < today).length;
-  if (overdue > 0) return make('at_risk', `${overdue} milestone${overdue === 1 ? '' : 's'} overdue`);
+  if (overdue > 0) return make('at_risk', `${overdue} phase${overdue === 1 ? '' : 's'} overdue`);
   if (p.sprintStartedAt && p.sprintEndsOn) {
     const late = Math.floor((now - new Date(`${p.sprintEndsOn}T23:59:59`).getTime()) / DAY);
-    if (late >= 3) return make('at_risk', `Sprint ended ${late} days ago`);
+    if (late >= 3) return make('at_risk', `Phase ended ${late} days ago`);
   }
   if (since > AT_RISK_DAYS && age > AT_RISK_DAYS) return make('at_risk', `No progress for ${since} days`);
 

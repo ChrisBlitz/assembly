@@ -164,7 +164,7 @@ function DiscoverNav() {
   );
 }
 
-/** A project's section: name, status, sprint bar, then Overview / Board / Roadmap / Team / Discussion / Contributions. */
+/** A project's section: name, status, phase bar, then Overview / Board / Roadmap / Team / Discussion / Contributions. */
 function ProjectNav({ id }: { id: string }) {
   const pathname = usePathname();
   const { tab, view } = useGlobalSearchParams<{ tab?: string; view?: string }>();
@@ -188,9 +188,9 @@ function ProjectNav({ id }: { id: string }) {
             <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: chip.dot }} /><Tx s={12} lh={1} style={{ color: chip.fg }}>{dormant ? 'Paused' : chip.t}</Tx>
           </View>
         </View>
-        <Tx s={12.5} tone="ink3">{project.shippedAt ? 'Shipped' : clock ? `Sprint ${project.sprintNumber ?? 1} · day ${clock.day} of ${clock.total}` : 'Sprint not started'}</Tx>
+        <Tx s={12.5} tone="ink3">{project.shippedAt ? 'Shipped' : clock ? `Phase ${project.sprintNumber ?? 1} · day ${clock.day} of ${clock.total}` : 'Phase not started'}</Tx>
         {clock && !project.shippedAt ? (
-          <View accessibilityRole="image" style={{ flexDirection: 'row', gap: 2, marginTop: 2 }} accessibilityLabel={`Sprint day ${clock.day} of ${clock.total}`}>
+          <View accessibilityRole="image" style={{ flexDirection: 'row', gap: 2, marginTop: 2 }} accessibilityLabel={`Phase day ${clock.day} of ${clock.total}`}>
             {Array.from({ length: Math.min(clock.total, 30) }, (_, i) => <View key={i} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: i < clock.day ? colors.ink : colors.raised }} />)}
           </View>
         ) : null}

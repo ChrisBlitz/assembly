@@ -32,7 +32,7 @@ export function startChecks(p: Pick<Project, 'team'>): StartCheck[] {
 }
 export const canStart = (p: Parameters<typeof startChecks>[0]) => startChecks(p).every((c) => c.ok);
 
-/** How long the founder proposed the sprint should run: "30-day sprint". Only a proposal until the sprint starts. */
+/** How long the founder proposed the sprint should run: "30-day phase". Only a proposal until the sprint starts. */
 export function plannedDays(p: Pick<Project, 'sprintDays' | 'sprintEndsOn' | 'createdAt'>): number {
   if (p.sprintDays) return p.sprintDays;
   if (p.sprintEndsOn && p.createdAt) {
@@ -77,7 +77,7 @@ export function sprintClock(p: Pick<Project, 'sprintStartedAt' | 'sprintEndsOn'>
   const dayN = Math.round((today.getTime() - start.getTime()) / 86_400_000) + 1;
   const left = Math.round((end.getTime() - today.getTime()) / 86_400_000);
   const over = left < 0;
-  return { startsOn: iso(start), endsOn: iso(end), day: Math.min(Math.max(dayN, 1), total), total, left: Math.max(left, 0), over, label: over ? `Sprint ended ${-left} day${left === -1 ? '' : 's'} ago` : left === 0 ? `Day ${Math.min(dayN, total)} of ${total} · ends today` : `Day ${Math.min(dayN, total)} of ${total} · ${left} day${left === 1 ? '' : 's'} left` };
+  return { startsOn: iso(start), endsOn: iso(end), day: Math.min(Math.max(dayN, 1), total), total, left: Math.max(left, 0), over, label: over ? `Phase ended ${-left} day${left === -1 ? '' : 's'} ago` : left === 0 ? `Day ${Math.min(dayN, total)} of ${total} · ends today` : `Day ${Math.min(dayN, total)} of ${total} · ${left} day${left === 1 ? '' : 's'} left` };
 }
 
 // ───────── The checklist, grouped into weeks ─────────

@@ -75,9 +75,9 @@ describe('project page (website)', () => {
   });
   test('roadmap steps say their status in words, not only colour', async () => {
     await mount({ project: { milestones: [{ id: 'm1', title: 'CLI v1', done: true, target: 'Jan 2026', position: 1 }, { id: 'm2', title: 'Plugin API', done: false, target: 'Feb 2027', position: 2 }, { id: 'm3', title: 'Self-hosted', done: false, target: 'May 2027', position: 3 }] } });
-    expect(screen.getByLabelText(/Milestone 1: CLI v1\. Done/)).toBeTruthy();
-    expect(screen.getByLabelText(/Milestone 3: Self-hosted\. Planned/)).toBeTruthy();
-    expect(screen.getByText('1 of 3 milestones done')).toBeTruthy();
+    expect(screen.getByLabelText(/Phase 1: CLI v1\. Done/)).toBeTruthy();
+    expect(screen.getByLabelText(/Phase 3: Self-hosted\. Planned/)).toBeTruthy();
+    expect(screen.getByText('1 of 3 phases done')).toBeTruthy();
   });
   test('sections are numbered headings in order', async () => {
     await mount();

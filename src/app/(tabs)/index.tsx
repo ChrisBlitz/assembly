@@ -1,3 +1,4 @@
+import { releasedTasks } from '@/lib/sprintBoard';
 import { ExpandPress } from '@/components/ui/ExpandPress';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
@@ -44,7 +45,8 @@ function Label({ children, right }: { children: string; right?: ReactNode }) {
 
 /** Your current sprint at a glance: progress across the team's tasks, and what's still open on your plate. */
 function SprintCard({ project, me }: { project: Project; me: User }) {
-  const { data: tasks = [] } = useTasks(project.id);
+  const { data: allT = [] } = useTasks(project.id);
+  const tasks = releasedTasks(allT, project);
   const [now] = useState(() => Date.now());
   const done = tasks.filter((t) => t.status === 'done').length;
   const pct = tasks.length ? Math.round((done / tasks.length) * 100) : 0;
@@ -153,7 +155,7 @@ export default function Home() {
     current ? <SprintCard project={current} me={me} /> : (
         <View className="gap-3 rounded-[18px] border border-line bg-surface p-4">
           <Text variant="strong" className="text-[15px] font-semibold">No active project yet</Text>
-          <Text variant="caption" className="text-[13px] leading-[18px]">Join a team or start your own. Your sprint, tasks and progress will show up here.</Text>
+          <Text variant="caption" className="text-[13px] leading-[18px]">Join a team or start your own. Your phase, tasks and progress will show up here.</Text>
           <View className="flex-row gap-2">
             <PressableScale onPress={() => router.navigate('/discover')} to={0.97}><View className="h-10 justify-center rounded-[10px] bg-ink px-4"><Text variant="strong" className="text-[13.5px] font-semibold text-white">Find a project</Text></View></PressableScale>
             <PressableScale onPress={() => router.navigate('/create')} to={0.97}><View className="h-10 justify-center rounded-[10px] border border-line bg-surface px-4"><Text variant="strong" className="text-[13.5px]">Start one</Text></View></PressableScale>

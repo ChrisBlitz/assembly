@@ -102,11 +102,11 @@ export function describe(n: AppNotification, { users, projects, applications }: 
     case 'badge_earned':
       return { title: 'You earned the Verified 30-Day Builder badge', body: `For shipping ${pName}. It’s on your profile.`, href: n.projectId ? `/project/${n.projectId}` : undefined };
     case 'project_shipped':
-      return { title: `${pName} shipped`, body: 'The sprint is done and it’s live in the showcase.', href: n.projectId ? `/project/${n.projectId}` : undefined };
+      return { title: `${pName} shipped`, body: 'The phase is done and it’s live in the showcase.', href: n.projectId ? `/project/${n.projectId}` : undefined };
     case 'intro_scheduled':
       return { title: `${actor} would like an intro chat`, body: `About ${pName}${n.detail ? ` · ${whenLabel(n.detail)}` : ''}`, href: n.applicationId ? '/requests' : undefined };
     case 'sprint_started':
-      return { title: `The ${pName} sprint has started`, body: `${actor} started it. Check the 4-week plan.`, href: n.projectId ? `/workspace/${n.projectId}` : undefined };
+      return { title: `The ${pName} phase has started`, body: `${actor} started it. Check the 4-week plan.`, href: n.projectId ? `/workspace/${n.projectId}` : undefined };
     case 'pulse_due':
       return { title: `Weekly check-in is open on ${pName}`, body: 'Share a link to what you did this week. It closes next Sunday at 12:00 UTC.', href: n.projectId ? `/workspace/${n.projectId}` : undefined };
     case 'pulse_missed':
@@ -154,7 +154,7 @@ export function describe(n: AppNotification, { users, projects, applications }: 
     }
     case 'sprint_ended': {
       const [num, stage] = (n.detail ?? '1:ended').split(':');
-      return { title: stage === 'reminder' ? `Sprint ${num} of ${pName} ended 2 days ago` : `Sprint ${num} of ${pName} has ended`, body: `Review it and start Sprint ${Number(num) + 1}, or ship the project.`, href: n.projectId ? `/workspace/${n.projectId}` : undefined };
+      return { title: stage === 'reminder' ? `Phase ${num} of ${pName} ended 2 days ago` : `Phase ${num} of ${pName} has ended`, body: `Review it and start Phase ${Number(num) + 1}, or ship the project.`, href: n.projectId ? `/workspace/${n.projectId}` : undefined };
     }
     case 'mention':
       return { title: `${actor} mentioned you in ${pName}`, body: n.detail, href: n.projectId ? `/workspace/${n.projectId}?tab=discussion` : undefined };

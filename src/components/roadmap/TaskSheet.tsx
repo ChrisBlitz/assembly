@@ -10,22 +10,25 @@ import { Sheet } from '@/components/ui/Sheet';
 import { Text } from '@/components/ui/Text';
 import { TaskComments } from '@/components/discussion/TaskComments';
 import { CopilotTaskHelp } from '@/components/workspace/CopilotTaskHelp';
-import { addTaskComment } from '@/lib/discussion';
-import { HANDOFF_NOTE_MAX, checkHandoff } from '@/lib/reviewHandoff';
+import { TaskDetails } from '@/components/workspace/TaskDetails';
+import { ReviewDialog, StartDialog, SubmitDialog, TaskHistory } from '@/components/workspace/BoardDialogs';
+import { decideMove, type MoveAction, type SprintState } from '@/lib/sprintBoard';
 import { friendlyMessage } from '@/lib/errors';
 import { success, warn } from '@/lib/haptics';
 import {
-  MOVE_LABEL, TASK_STATUS, canFlagBlocked, createTask, deleteTask, isIsoDate, setTaskBlocked, setTaskStatus, taskMoves, updateTask, type TaskCtx,
+  TASK_STATUS, canFlagBlocked, createTask, deleteTask, isIsoDate, setTaskBlocked, updateTask, type TaskCtx,
 } from '@/lib/roadmapPlan';
 import type { Milestone, Task, TaskStatus, User } from '@/types';
+
+const ACTION_LABEL: Record<MoveAction, string> = { start: 'Start task', submit: 'Submit for review', approve: 'Approve…', changes: 'Request changes…' };
 
 export type TaskTarget = { kind: 'new'; milestoneId: string } | { kind: 'open'; task: Task };
 
 /**
- * One task. The founder writes and assigns it (title, owner, due date, milestone). The person assigned moves it
- * To Do → In Progress → In Review; the founder, or an established teammate, marks it Done or sends it back. Either can flag a blocker.
+ * One task. The founder writes and assigns it. The person assigned starts it and submits it for review (each asks for a note); only the
+ * founder approves it or sends it back. Either can flag a blocker.
  */
-export function TaskSheet({ projectId, target, team, milestones, ctx, onClose, onChanged, docked }: { docked?: boolean; projectId: string; target: TaskTarget | null; team: User[]; milestones: Milestone[]; ctx: TaskCtx; onClose: () => void; onChanged: () => Promise<unknown> }) {
+export function TaskSheet({ projectId, target, team, milestones, ctx, onClose, onChanged, docked, sprintState = 'active', currentSprintNo }: { docked?: boolean; sprintState?: SprintState; /** The running sprint, so the founder can pick which sprint a task belongs to. */ currentSprintNo?: number; projectId: string; target: TaskTarget | null; team: User[]; milestones: Milestone[]; ctx: TaskCtx; onClose: () => void; onChanged: () => Promise<unknown> }) {
   const owner = ctx.meId === ctx.ownerId;
   const t = target?.kind === 'open' ? target.task : null;
   // The parent remounts this sheet (key) for each task, so the form starts from that task's values.
@@ -33,18 +36,11 @@ export function TaskSheet({ projectId, target, team, milestones, ctx, onClose, o
   const [milestone, setMilestone] = useState<string | null>(t ? t.milestoneId ?? null : target?.kind === 'new' ? target.milestoneId : null);
   const [reason, setReason] = useState(t?.blockedReason ?? ''); const [errors, setErrors] = useState<{ title?: string; due?: string; reason?: string }>({}); const [busy, setBusy] = useState(false);
 
-  // Sending a task for review asks what was done and for a link to the work; it is posted as a comment on the task.
-  const [handoff, setHandoff] = useState(false); const [hNote, setHNote] = useState(''); const [hLink, setHLink] = useState(''); const [hNoLink, setHNoLink] = useState(false); const [hErr, setHErr] = useState<{ note?: string; link?: string }>({});
-  const sendForReview = async () => {
-    const r = checkHandoff({ note: hNote, link: hLink, noLink: hNoLink });
-    if (!r.ok) { warn(); setHErr(r.errors); return; }
-    setBusy(true);
-    try {
-      await setTaskStatus(t!.id, 'review', hNote.trim());
-      try { await addTaskComment(t!.id, projectId, ctx.meId, r.comment); } catch { Alert.alert('Sent for review, but your note didn’t save', 'The task moved to In Review. Add your note as a comment so the reviewer can see it.'); }
-      await onChanged(); success(); onClose();
-    } catch (e) { warn(); Alert.alert('Couldn’t send it for review', friendlyMessage(e)); } finally { setBusy(false); }
-  };
+  // Moving a task (start, submit, approve, send back) always asks for a note first; see BoardDialogs.
+  const [dlg, setDlg] = useState<MoveAction | null>(null);
+  // A task opens as a read view (sections); the founder edits it on request. A new task opens straight in the form.
+  const [editing, setEditing] = useState(!t); const [sprintNo, setSprintNo] = useState<number | undefined>(t?.sprintNo);
+  const [description, setDescription] = useState(t?.description ?? ''); const [acceptance, setAcceptance] = useState(t?.acceptance ?? ''); const [priority, setPriority] = useState<'low' | 'normal' | 'high'>(t?.priority ?? 'normal');
 
   const run = async (job: () => Promise<unknown>, fail: string, close = true) => {
     setBusy(true);
@@ -56,23 +52,23 @@ export function TaskSheet({ projectId, target, team, milestones, ctx, onClose, o
     if (!title.trim()) e.title = 'Give the task a title.';
     if (due.trim() && !isIsoDate(due.trim())) e.due = 'Use the format YYYY-MM-DD.';
     setErrors(e); if (Object.keys(e).length) { warn(); return; }
-    const fields = { title, assigneeId: assignee, dueOn: due.trim() || null, milestoneId: milestone };
+    const fields = { title, assigneeId: assignee, dueOn: due.trim() || null, milestoneId: milestone, description, acceptance, priority, ...(sprintNo && sprintNo !== t?.sprintNo ? { sprintNo } : {}) };
     return t ? run(() => updateTask(t.id, fields), 'Couldn’t save the task') : run(() => createTask(projectId, fields), 'Couldn’t add the task');
   };
-  const moves = t ? taskMoves(t, ctx) : [];
+  const actions = t ? (['todo', 'doing', 'review', 'done'] as TaskStatus[]).map((to) => decideMove(t, to, { id: ctx.meId, isOwner: owner }, sprintState)).flatMap((d) => (d.ok ? [d.action] : [])) : [];
   const flag = () => { if (!reason.trim()) { warn(); setErrors({ reason: 'Say what is blocking it.' }); return; } run(() => setTaskBlocked(t!.id, true, reason.trim()), 'Couldn’t flag it', false); };
 
   const body = (
       <View className="gap-4">
-        {t ? (
-          <View className="flex-row flex-wrap items-center gap-2">
-            <View style={{ borderColor: `${TASK_STATUS[t.status].color}66`, backgroundColor: `${TASK_STATUS[t.status].color}1A` }} className="rounded-full border px-2.5 py-0.5"><Text variant="caption" style={{ color: TASK_STATUS[t.status].color }} className="text-[12px] font-semibold">{TASK_STATUS[t.status].label}</Text></View>
-            {t.blocked ? <Text variant="caption" className="text-[12px] font-semibold text-idea">Blocked: {t.blockedReason}</Text> : null}
-          </View>
-        ) : null}
-        {owner ? (
+        {owner && editing ? (
           <>
             <Field label="Title *" value={title} onChangeText={(v) => { setTitle(v); setErrors({}); }} placeholder="e.g. Build the dashboard" maxLength={120} counter={120} error={errors.title} />
+            <Field label="Short description" value={description} onChangeText={setDescription} multiline maxLength={500} counter={500} />
+            <Field label="Acceptance criteria" help="How will you know it is done?" value={acceptance} onChangeText={setAcceptance} multiline maxLength={600} />
+            <View className="gap-2">
+              <Text variant="strong" className="text-[14px] text-mute">Priority</Text>
+              <View className="flex-row flex-wrap gap-2">{(['low', 'normal', 'high'] as const).map((p) => <Chip key={p} size="sm" tone="brand" label={p[0].toUpperCase() + p.slice(1)} active={priority === p} onPress={() => setPriority(p)} />)}</View>
+            </View>
             <View className="gap-2">
               <Text variant="strong" className="text-[14px] text-mute">Assigned to</Text>
               <View className="flex-row flex-wrap gap-2">
@@ -83,34 +79,38 @@ export function TaskSheet({ projectId, target, team, milestones, ctx, onClose, o
             <Field label="Due date (optional)" value={due} onChangeText={(v) => { setDue(v); setErrors({}); }} placeholder="YYYY-MM-DD" autoCapitalize="none" autoCorrect={false} error={errors.due} />
             {milestones.length > 1 ? (
               <View className="gap-2">
-                <Text variant="strong" className="text-[14px] text-mute">Milestone</Text>
+                <Text variant="strong" className="text-[14px] text-mute">Phase</Text>
                 <View className="flex-row flex-wrap gap-2">{milestones.map((m) => <Chip key={m.id} size="sm" tone="brand" label={m.title} active={milestone === m.id} onPress={() => setMilestone(m.id)} />)}</View>
               </View>
             ) : null}
-          </>
-        ) : t ? (
-          <View className="gap-1">
-            <Text variant="strong" className="text-[16px]">{t.title}</Text>
-            <Text variant="caption">{t.assigneeId ? `Assigned to ${t.assigneeId === ctx.meId ? 'you' : team.find((u) => u.id === t.assigneeId)?.name ?? 'a teammate'}` : 'Not assigned yet'}{t.dueOn ? ` · due ${t.dueOn.slice(0, 10)}` : ''}</Text>
-          </View>
-        ) : null}
-
-        {moves.length ? (
-          <View className="gap-2">
-            <Text variant="strong" className="text-[14px] text-mute">Move it</Text>
-            <View className="flex-row flex-wrap gap-2">{moves.map((s: TaskStatus) => <Button key={s} label={s === 'doing' && t?.status === 'review' && !owner && t.assigneeId !== ctx.meId ? 'Send back' : MOVE_LABEL[s]} size="sm" variant={s === 'done' || s === 'review' ? 'primary' : 'secondary'} disabled={busy} onPress={() => (s === 'review' ? (setHandoff((v) => !v), setHErr({})) : run(() => setTaskStatus(t!.id, s), 'Couldn’t move the task'))} />)}</View>
-            {handoff && t && moves.includes('review') ? (
-              <View className="gap-3 rounded-xl border border-line bg-bg p-3">
-                <Text variant="strong" className="text-[14px]">Send “{t.title}” for review</Text>
-                <Field label="What did you do? *" help="Be specific: what you built or changed, how you tested it, and anything the reviewer should look at." value={hNote} onChangeText={(v) => { setHNote(v); setHErr((e) => ({ ...e, note: undefined })); }} multiline maxLength={HANDOFF_NOTE_MAX} counter={HANDOFF_NOTE_MAX} error={hErr.note} />
-                {hNoLink ? null : <Field label="Link to the work *" help="A GitHub pull request or commit, a Figma file, a document or a live page." value={hLink} onChangeText={(v) => { setHLink(v); setHErr((e) => ({ ...e, link: undefined })); }} placeholder="https://github.com/…" autoCapitalize="none" autoCorrect={false} keyboardType="url" maxLength={300} error={hErr.link} />}
-                <View className="flex-row"><Chip size="sm" tone="brand" label="There is no link for this task" active={hNoLink} onPress={() => { setHNoLink((v) => !v); setHErr((e) => ({ ...e, link: undefined })); }} /></View>
-                <Button label={busy ? 'Sending…' : 'Send for review'} full disabled={busy} onPress={sendForReview} />
+            {currentSprintNo && (!t || t.status === 'todo') ? (
+              <View className="gap-2">
+                <Text variant="strong" className="text-[14px] text-mute">Phase</Text>
+                <View className="flex-row flex-wrap gap-2">{[0, 1, 2, 3].map((d) => currentSprintNo + d).map((k) => <Chip key={k} size="sm" tone="brand" label={`Phase ${k}`} active={(sprintNo ?? currentSprintNo) === k} onPress={() => setSprintNo(k)} />)}</View>
               </View>
             ) : null}
-            {t && t.assigneeId === ctx.meId && !owner ? <Text variant="caption" className="text-[12px]">When it’s finished, send it for review. The founder or a teammate marks it Done.</Text> : null}
+          </>
+        ) : t ? <TaskDetails task={t} team={team} milestones={milestones} meId={ctx.meId} /> : null}
+
+        {t ? (
+          <View className="gap-2">
+            {actions.length ? <View className="flex-row flex-wrap gap-2">{actions.map((a) => <Button key={a} label={ACTION_LABEL[a]} size="sm" variant={a === 'submit' || a === 'start' || a === 'approve' ? 'primary' : 'secondary'} disabled={busy} onPress={() => setDlg(a)} />)}</View>
+              : !owner && t.assigneeId === ctx.meId && t.status === 'done' ? <Text variant="caption" className="text-[12.5px]">Approved by the founder.</Text>
+              : !owner && t.assigneeId === ctx.meId && t.status === 'review' ? <Text variant="caption" className="text-[12.5px]">Waiting for the founder to review it.</Text>
+              : !owner ? <Text variant="caption" className="text-[12.5px]">Only the person it’s assigned to can start or submit this task. The founder approves it.</Text> : null}
+            {t.assigneeId === ctx.meId && t.status === 'todo' && sprintState === 'active' ? <Text variant="caption" className="text-[12px]">You can also drag its card to In Progress on the board.</Text> : null}
           </View>
-        ) : t && !owner ? <Text variant="caption">Only the person it’s assigned to, or the founder, can move this task.</Text> : null}
+        ) : null}
+        {t && (t.startNote || t.submittedSummary || t.acceptance) ? (
+          <View style={{ gap: 6 }}>
+            {!owner && t.description ? <Text variant="body" className="text-[13.5px] leading-[19px]">{t.description}</Text> : null}
+            {!owner && t.acceptance ? <View style={{ gap: 2 }}><Text variant="label">Acceptance criteria</Text><Text variant="body" className="text-[13.5px] leading-[19px]">{t.acceptance}</Text></View> : null}
+          </View>
+        ) : !owner && t?.description ? <Text variant="body" className="text-[13.5px] leading-[19px]">{t.description}</Text> : null}
+        {t ? <TaskHistory taskId={t.id} /> : null}
+        {t && dlg === 'start' ? <StartDialog task={t} onClose={() => setDlg(null)} onDone={async () => { await onChanged(); onClose(); }} /> : null}
+        {t && dlg === 'submit' ? <SubmitDialog task={t} onClose={() => setDlg(null)} onDone={async () => { await onChanged(); onClose(); }} /> : null}
+        {t && (dlg === 'approve' || dlg === 'changes') ? <ReviewDialog task={t} start={dlg} assigneeName={team.find((u) => u.id === t.assigneeId)?.name ?? 'A teammate'} onClose={() => setDlg(null)} onDone={async () => { await onChanged(); onClose(); }} /> : null}
 
         {t && canFlagBlocked(t, ctx) ? (
           t.blocked
@@ -118,9 +118,10 @@ export function TaskSheet({ projectId, target, team, milestones, ctx, onClose, o
             : <View className="gap-2"><Field label="Blocked? Say why" value={reason} onChangeText={(v) => { setReason(v); setErrors({}); }} placeholder="Waiting on the API keys" maxLength={200} error={errors.reason} /><View className="self-start"><Button label="Flag as blocked" size="sm" variant="secondary" disabled={busy} onPress={flag} /></View></View>
         ) : null}
 
-        {owner && t ? <Button label={busy ? 'Saving…' : 'Save'} full disabled={busy} onPress={save} /> : null}
+        {owner && t && editing ? <View className="flex-row gap-2"><View style={{ flex: 1 }}><Button label="Cancel" variant="secondary" full disabled={busy} onPress={() => setEditing(false)} /></View><View style={{ flex: 1 }}><Button label={busy ? 'Saving…' : 'Save'} full disabled={busy} onPress={save} /></View></View> : null}
+        {owner && t && !editing ? <Button label="Edit task" variant="secondary" full disabled={busy} onPress={() => setEditing(true)} /> : null}
         {owner && !t && target?.kind === 'new' ? <Button label={busy ? 'Adding…' : 'Add task'} full disabled={busy} onPress={save} /> : null}
-        {owner && t ? <Button label="Delete task" variant="danger" full disabled={busy} onPress={() => Alert.alert('Delete this task?', 'It disappears for everyone.', [{ text: 'Keep it', style: 'cancel' }, { text: 'Delete', style: 'destructive', onPress: () => run(() => deleteTask(t.id), 'Couldn’t delete it') }])} /> : null}
+        {owner && t && editing ? <Button label="Delete task" variant="danger" full disabled={busy} onPress={() => Alert.alert('Delete this task?', 'It disappears for everyone.', [{ text: 'Keep it', style: 'cancel' }, { text: 'Delete', style: 'destructive', onPress: () => run(() => deleteTask(t.id), 'Couldn’t delete it') }])} /> : null}
         {t ? <CopilotTaskHelp projectId={projectId} taskId={t.id} milestoneId={t.milestoneId} isOwner={owner} onChanged={onChanged} /> : null}
         {t ? <TaskComments task={t} team={team} meId={ctx.meId} ownerId={ctx.ownerId} /> : null}
       </View>
@@ -128,7 +129,7 @@ export function TaskSheet({ projectId, target, team, milestones, ctx, onClose, o
   if (docked) {
     if (!target) return null;
     return (
-      <View accessibilityLabel={t ? 'Task panel' : 'New task panel'} style={{ width: 340, borderWidth: 1, borderColor: colors.line, borderRadius: 14, backgroundColor: colors.surface, padding: 16, gap: 12 }}>
+      <View accessibilityLabel={t ? 'Task panel' : 'New task panel'} style={{ width: 400, borderWidth: 1, borderColor: colors.line, borderRadius: 14, backgroundColor: colors.surface, padding: 16, gap: 12 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <Text variant="strong" className="text-[16px]">{t ? 'Task' : 'New task'}</Text>
           <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Close task" hitSlop={8}><X size={18} color={colors.mute} /></Pressable>

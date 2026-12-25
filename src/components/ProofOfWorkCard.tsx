@@ -24,11 +24,11 @@ export function ProofOfWorkCard({ user }: { user: User }) {
   return (
     <View className="gap-3">
       <View className="flex-row gap-2.5">
-        <Stat value={String(p.sprints)} label={p.sprints === 1 ? 'Sprint completed' : 'Sprints completed'} />
+        <Stat value={String(p.sprints)} label={p.sprints === 1 ? 'Phase completed' : 'Phases completed'} />
         <Stat value={p.rate === null ? '—' : `${p.rate}%`} label="Completion rate" />
         {earned > 0 ? <Stat value={String(earned)} label={earned === 1 ? 'Verified badge' : 'Verified badges'} /> : null}
       </View>
-      {p.rate === null ? <Text variant="caption">No finished sprints yet. This fills in as they ship or leave projects.</Text> : null}
+      {p.rate === null ? <Text variant="caption">No finished phases yet. This fills in as they ship or leave projects.</Text> : null}
       {gh || fg ? (
         <View className="flex-row flex-wrap gap-2">
           {gh ? <PressableScale onPress={() => openUrl(`https://github.com/${gh}`)} to={0.96}><View className="h-9 flex-row items-center gap-2 rounded-xl border border-line px-3.5"><GitBranch size={15} color={colors.mute} /><Text variant="strong" className="text-[13px]">{gh}</Text></View></PressableScale> : null}

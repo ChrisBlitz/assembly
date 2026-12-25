@@ -15,7 +15,7 @@ test('shipping wins: a shipped project is Completed whatever else is true', () =
 });
 test('an overdue milestone puts a moving project At risk, with the count', () => {
   const h = projectHealth(p({ milestones: [{ id: 'm', title: 'A', done: false, target: '', targetOn: '2026-11-01' }, { id: 'n', title: 'B', done: true, target: '', targetOn: '2026-10-01' }] }), NOW);
-  assert.equal(h.status, 'at_risk'); assert.equal(h.reason, '1 milestone overdue');
+  assert.equal(h.status, 'at_risk'); assert.equal(h.reason, '1 phase overdue');
 });
 test('two weeks without progress is At risk; a month is Inactive; a paused (dormant) project is Inactive', () => {
   assert.equal(projectHealth(p({ lastProgressAt: at(16) }), NOW).status, 'at_risk');
@@ -23,7 +23,7 @@ test('two weeks without progress is At risk; a month is Inactive; a paused (dorm
   assert.equal(projectHealth(p({ lifecycle: 'dormant' }), NOW).status, 'inactive');
 });
 test('a sprint left running three days past its end is At risk', () => {
-  assert.equal(projectHealth(p({ sprintStartedAt: at(20), sprintEndsOn: '2026-11-10' }), NOW).reason, 'Sprint ended 3 days ago');
+  assert.equal(projectHealth(p({ sprintStartedAt: at(20), sprintEndsOn: '2026-11-10' }), NOW).reason, 'Phase ended 3 days ago');
   assert.equal(projectHealth(p({ sprintStartedAt: at(20), sprintEndsOn: '2026-11-13' }), NOW).status, 'active');
 });
 test('a brand-new project is not punished for having no progress yet', () => {

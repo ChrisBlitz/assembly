@@ -14,7 +14,7 @@ test('one press sends what the Idea step holds (no typing) and hands the plan to
   mockAsk.mockResolvedValue({ ok: true, plan: PLAN, remaining: 7 });
   const onPlan = jest.fn();
   await renderWithQuery(<CopilotPanel ctx={ctx} onPlan={onPlan} />);
-  expect(screen.getByText(/StudyMate: Quizzes from your lecture notes/)).toBeTruthy();
+  expect(screen.getByText(/Copilot keeps your words/)).toBeTruthy();
   expect(screen.queryByLabelText(/Your idea/)).toBeNull();                       // nothing to retype
   await fireEvent.press(screen.getByText('Generate the plan'));
   expect(mockAsk).toHaveBeenCalledWith(expect.objectContaining({ mode: 'draft', name: 'StudyMate', pitch: 'Quizzes from your lecture notes', category: 'Education', tech: ['React'], weeks: 8, hoursPerWeek: 6, skills: ['Python'] }));

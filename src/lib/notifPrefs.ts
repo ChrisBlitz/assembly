@@ -8,7 +8,7 @@ export const PUSH_GROUPS = [
   { key: 'messages', label: 'Messages', hint: 'Direct messages' },
   { key: 'applications', label: 'Applications', hint: 'New applications and decisions' },
   { key: 'team', label: 'Team activity', hint: 'Mentions, replies, tasks and reviews' },
-  { key: 'sprints', label: 'Sprint reminders', hint: 'Check-ins and sprint endings' },
+  { key: 'sprints', label: 'Phase reminders', hint: 'Check-ins and phase endings' },
   { key: 'updates', label: 'Project updates', hint: 'Updates, milestones and launches' },
 ] as const;
 export type PushGroup = (typeof PUSH_GROUPS)[number]['key'];

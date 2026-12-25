@@ -8,7 +8,7 @@ export const FEEDBACK_CATEGORIES = [
   { key: 'applying', label: 'Applying' },
   { key: 'creating', label: 'Creating a project' },
   { key: 'collaboration', label: 'Working with my team' },
-  { key: 'building', label: 'Tasks and sprints' },
+  { key: 'building', label: 'Tasks and phases' },
   { key: 'messaging', label: 'Messages' },
   { key: 'stopped', label: 'Why I stopped' },
   { key: 'missing', label: 'Something missing' },

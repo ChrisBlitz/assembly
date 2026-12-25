@@ -36,8 +36,8 @@ export function CopilotTasks({ projectId, milestoneId, onChanged }: { projectId:
   if (!open) return <Pressable accessibilityRole="button" accessibilityLabel="Suggest tasks with Copilot" onPress={run} style={{ marginTop: 4 }}><Text variant="caption" className="text-[13px] text-ink underline">Suggest tasks with Copilot</Text></Pressable>;
   return (
     <View style={{ backgroundColor: WEB_EXTRA.sunken, borderRadius: 12, padding: 12, gap: 8, marginTop: 6 }}>
-      {busy ? <Text variant="caption" className="text-[13px]">Reading the milestone and suggesting tasks…</Text> : null}
-      {tasks && tasks.length === 0 ? <Text variant="body" className="text-[13.5px]">{question || 'Copilot has no new tasks to suggest for this milestone.'}</Text> : null}
+      {busy ? <Text variant="caption" className="text-[13px]">Reading the phase and suggesting tasks…</Text> : null}
+      {tasks && tasks.length === 0 ? <Text variant="body" className="text-[13.5px]">{question || 'Copilot has no new tasks to suggest for this phase.'}</Text> : null}
       {tasks?.map((t, i) => { const on = picked.has(i); return (
         <Pressable key={i} accessibilityRole="checkbox" aria-checked={on} accessibilityLabel={t.title} onPress={() => setPicked((p) => { const n = new Set(p); if (n.has(i)) n.delete(i); else n.add(i); return n; })} style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-start' }}>
           <View style={{ width: 18, height: 18, borderRadius: 5, borderWidth: 1.5, borderColor: colors.ink, backgroundColor: on ? colors.ink : 'transparent', marginTop: 2 }} />

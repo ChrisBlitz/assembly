@@ -68,7 +68,7 @@ export function TeamThreadView({ projectId }: { projectId: string }) {
             <Tx s={15} w={600}>{project.name}</Tx>
             <Chip tone={project.stage === 'idea' ? 'idea' : 'bld'} dot>{project.stage === 'idea' ? 'Idea' : 'Building'}</Chip>
           </View>
-          {clock ? <><Tx s={13} tone="ink2">Sprint {project.sprintNumber ?? 1} · day {clock.day} of {clock.total}</Tx><Bar pct={(clock.day / clock.total) * 100} /></> : <Tx s={13} tone="ink2">Sprint not started</Tx>}
+          {clock ? <><Tx s={13} tone="ink2">Sprint {project.sprintNumber ?? 1} · day {clock.day} of {clock.total}</Tx><Bar pct={(clock.day / clock.total) * 100} /></> : <Tx s={13} tone="ink2">Phase not started</Tx>}
           <Pressable accessibilityRole="link" onPress={() => router.push(`/workspace/${project.id}`)}><Tx s={13} w={500}>Open workspace  ›</Tx></Pressable>
         </View>
         <View style={{ gap: 10 }}>

@@ -16,24 +16,25 @@ test('it asks the server for this project and role, with what was written so far
   await fireEvent.press(screen.getByText('Help me apply'));
   expect(mockCall).toHaveBeenCalledWith({ mode: 'application', projectId: 'p1', roleId: 'r1', current: { ...empty, note: 'my draft' } });
 });
-test('it shows matching skills, experience and the gaps honestly, and fills a field only on "Use this"', async () => {
+test('it shows three short answers and one heads-up, and fills a field only on "Use"', async () => {
   mockCall.mockResolvedValue({ ok: true, data: { help: HELP } });
   const onUse = jest.fn();
   await render(<CopilotApplyHelp projectId="p1" roleId="r1" current={empty} onUse={onUse} />);
   await fireEvent.press(screen.getByText('Help me apply'));
-  await waitFor(() => screen.getByText('• Python'));
-  expect(screen.getByText('• The role asks for FastAPI; your profile does not list it')).toBeTruthy();
-  expect(screen.getByText('• Add Quiz Bot’s link to your profile')).toBeTruthy();
+  await waitFor(() => screen.getByText(/Heads up:/));
+  expect(screen.queryByText(/The question generation API/)).toBeNull(); // the long "could contribute" list is gone
+  expect(screen.getByText(/Heads up: Add Quiz Bot’s link to your profile/)).toBeTruthy();   // only the single most important one
+  expect(screen.queryByText(/FastAPI/)).toBeNull();
   expect(onUse).not.toHaveBeenCalled();
-  await fireEvent.press(screen.getAllByText('Use this')[0]);
+  await fireEvent.press(screen.getAllByText('Use')[0]);
   expect(onUse).toHaveBeenCalledWith('note', HELP.answers.note);
-  expect(screen.getByText('Used')).toBeTruthy();
+  expect(screen.getByText('Used ✓')).toBeTruthy();
 });
 test('when something is already written, the button says it will replace it', async () => {
   mockCall.mockResolvedValue({ ok: true, data: { help: HELP } });
   await render(<CopilotApplyHelp projectId="p1" roleId="r1" current={{ ...empty, note: 'mine' }} onUse={jest.fn()} />);
   await fireEvent.press(screen.getByText('Help me apply'));
-  await waitFor(() => expect(screen.getByText('Replace mine with this')).toBeTruthy());
+  await waitFor(() => expect(screen.getByText('Replace mine')).toBeTruthy());
 });
 test('no role chosen, or a server problem, is a plain message and nothing changes', async () => {
   await render(<CopilotApplyHelp projectId="p1" current={empty} onUse={jest.fn()} />);

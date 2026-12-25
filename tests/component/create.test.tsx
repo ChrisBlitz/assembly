@@ -30,7 +30,7 @@ const fillVision = async () => {
 };
 const pickTemplate = async (name: string) => { await fireEvent.press(screen.getByText(name)); };
 const toVision = async (name = 'Doc Bot') => { await title(name); await next(); };
-const sprint = async () => fireEvent.press(screen.getByLabelText('Show your first sprint'));
+const sprint = async () => fireEvent.press(screen.getByLabelText('Show the project plan'));
 const toTeam = async () => { await toVision(); await fillVision(); await next(); await next(); };   // the vision, then your first sprint, then the team
 const chat = async () => fireEvent.press(screen.getByText('Discord'));   // how the team communicates is required
 const addTech = async (t = 'React') => { await fireEvent.changeText(screen.getByLabelText('Add a technology'), t); await fireEvent(screen.getByLabelText('Add a technology'), 'submitEditing'); };
@@ -102,57 +102,59 @@ describe('real answers are required, not optional extras', () => {
   });
 });
 
-describe('Stage 2 — the vision and the first sprint', () => {
+describe('Stage 2 — the vision and the project plan', () => {
   test('the blueprint is required: problem, what is in V1 and what is out of scope', async () => {
     await render(<Create />); await title('X Y'); await fireEvent.press(screen.getByText('Software')); await fireEvent.changeText(screen.getByLabelText('One-line pitch'), 'A long enough pitch for the studio'); await addTech(); await next();
     await next(); for (const m of [/Describe the problem and how you’ll solve it/, /List what is in V1/, /List what is out of scope/]) expect(screen.getByText(m)).toBeTruthy();
   });
-  test('the stage has two parts, the vision then your first sprint: Continue and Back move between them before leaving the stage', async () => {
+  test('the stage has two parts, the vision then the project plan: Continue and Back move between them before leaving the stage', async () => {
     await render(<Create />); await pickTemplate('AI-powered app'); await toVision(); await fillVision();
-    expect(screen.queryByText('How you’ll get started')).toBeNull(); await next(); expect(screen.getByText('How you’ll get started')).toBeTruthy();
-    await fireEvent.press(screen.getByText('Back')); expect(screen.queryByText('How you’ll get started')).toBeNull(); expect(screen.getByText('Shape the vision')).toBeTruthy();
+    expect(screen.queryByText('Your phases')).toBeNull(); await next(); expect(screen.getByText('Your phases')).toBeTruthy();
+    await fireEvent.press(screen.getByText('Back')); expect(screen.queryByText('Your phases')).toBeNull(); expect(screen.getByText('Shape the vision')).toBeTruthy();
   });
   test('a problem over 300 words is refused with its word count', async () => {
     await render(<Create />); await pickTemplate('AI-powered app'); await toVision();
     await fireEvent.changeText(screen.getByLabelText('The problem and your solution, required'), Array.from({ length: 320 }, (_, i) => 'w' + i).join(' '));
     expect(screen.getByText('320 of 300 words')).toBeTruthy(); await next(); expect(screen.getByText('That’s 320 words. The limit is 300.')).toBeTruthy();
   });
-  test('the first sprint has its own space; it defaults to 30 days, can be shortened, and can never be stretched past 30', async () => {
+  test('the project plan is one list of phases; there is no separate phase length to set', async () => {
     await render(<Create />); await pickTemplate('AI-powered app'); await toVision(); await sprint();
-    expect(screen.getByText('How you’ll get started')).toBeTruthy(); expect(screen.getByText('30 days')).toBeTruthy();
-    await fireEvent.press(screen.getAllByLabelText('Increase')[1]); expect(screen.getByText('30 days')).toBeTruthy();   // [0] is the timeline in weeks
-    await fireEvent.press(screen.getAllByLabelText('Decrease')[1]); expect(screen.getByText('29 days')).toBeTruthy();
+    expect(screen.getByText('Your phases')).toBeTruthy(); expect(screen.queryByText('Proposed phase length')).toBeNull(); expect(screen.queryByText('30 days')).toBeNull();
   });
   test('the roadmap is suggested from the description, labelled as a suggestion, with starter tasks and a timeline', async () => {
     await render(<Create />); await pickTemplate('AI-powered app'); await toVision(); await sprint();
     expect(screen.getByText(/Suggested by Assembly for a AI product/)).toBeTruthy(); expect(screen.getByText(/nothing here is fixed/)).toBeTruthy();
-    expect(screen.getByDisplayValue('Problem & Data')).toBeTruthy(); expect(screen.getByText('Build a baseline model or prompt')).toBeTruthy(); expect(screen.getByLabelText(/milestones over 8 weeks/)).toBeTruthy();
+    expect(screen.getByDisplayValue('Problem & Data')).toBeTruthy(); expect(screen.getByDisplayValue('Build a baseline model or prompt')).toBeTruthy(); expect(screen.getByLabelText(/phases over 8 weeks/)).toBeTruthy();
   });
-  test('the founder edits, reorders, removes and adds milestones and tasks before publishing; what they approve is what is posted', async () => {
+  test('the founder edits, reorders, removes and adds phases and tasks before publishing; what they approve is what is posted', async () => {
     await render(<Create />); await pickTemplate('AI-powered app'); await toVision(); await fillVision(); await next();
-    await fireEvent.changeText(screen.getByLabelText('Milestone 1 title'), 'Research');
-    await fireEvent.press(screen.getByLabelText('Move milestone 2 up'));
-    await fireEvent.press(screen.getByLabelText('Remove milestone 4'));
-    await fireEvent.press(screen.getByText('Build a baseline model or prompt'));
-    await fireEvent.changeText(screen.getByLabelText('Add a task to milestone 1'), 'Pick the model provider'); await fireEvent.press(screen.getByLabelText('Add task to milestone 1'));
-    await fireEvent.press(screen.getByLabelText('Add a milestone')); await fireEvent.changeText(screen.getByLabelText('Milestone 4 title'), 'Demo day');
+    await fireEvent.changeText(screen.getByLabelText('Phase 1 title'), 'Research');
+    await fireEvent.press(screen.getByLabelText('Move phase 2 up'));
+    await fireEvent.press(screen.getByLabelText('Remove phase 4'));
+    // Tapping a task edits it (it does not vanish); only its X removes it.
+    await fireEvent.changeText(screen.getByDisplayValue('Build a baseline model or prompt'), 'Build a baseline prompt');
+    expect(screen.getByDisplayValue('Build a baseline prompt')).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText('Remove task: Build a baseline prompt'));
+    expect(screen.queryByDisplayValue('Build a baseline prompt')).toBeNull();
+    await fireEvent.changeText(screen.getByLabelText('Add a task to phase 1'), 'Pick the model provider'); await fireEvent.press(screen.getByLabelText('Add task to phase 1'));
+    await fireEvent.press(screen.getByLabelText('Add a phase')); await fireEvent.changeText(screen.getByLabelText('Phase 4 title'), 'Demo day');
     await next(); await next(); await chat(); await next(); await fireEvent.press(screen.getByText(/^Launch /));
     await waitFor(() => expect(action('createProject')).toHaveBeenCalledTimes(1));
     const ms = published().milestones;
     expect(ms.map((m: any) => m.title)).toEqual(['Model & Core Development', 'Research', 'Product & Integration', 'Demo day']);
     expect(ms[0].tasks).not.toContain('Build a baseline model or prompt'); expect(ms[0].tasks).toContain('Pick the model provider');
   });
-  test('a roadmap needs at least one milestone, and every milestone a title', async () => {
+  test('a roadmap needs at least one phase, and every phase a title', async () => {
     await render(<Create />); await pickTemplate('AI-powered app'); await toVision(); await fillVision(); await next();
-    await fireEvent.changeText(screen.getByLabelText('Milestone 2 title'), '  '); await next();
-    expect(screen.getByText('Every milestone needs a title.')).toBeTruthy(); expect(action('createProject')).not.toHaveBeenCalled();
-    for (let i = 0; i < 4; i++) await fireEvent.press(screen.getByLabelText('Remove milestone 1'));
-    await next(); expect(screen.getByText('Add at least one milestone.')).toBeTruthy();
+    await fireEvent.changeText(screen.getByLabelText('Phase 2 title'), '  '); await next();
+    expect(screen.getByText('Every phase needs a title.')).toBeTruthy(); expect(action('createProject')).not.toHaveBeenCalled();
+    for (let i = 0; i < 4; i++) await fireEvent.press(screen.getByLabelText('Remove phase 1'));
+    await next(); expect(screen.getByText('Add at least one phase.')).toBeTruthy();
   });
-  test('the timeline can be longer than a sprint; it is worked in sprints of up to 30 days and the milestones are re-spread', async () => {
+  test('the timeline can be longer than a phase; it is worked in phases of up to 30 days and the phases are re-spread', async () => {
     await render(<Create />); await pickTemplate('AI-powered app'); await toVision(); await fillVision(); await next();
     for (let i = 0; i < 4; i++) await fireEvent.press(screen.getAllByLabelText('Increase')[0]);
-    expect(screen.getByText(/about 3 sprints/)).toBeTruthy();
+    expect(screen.getByText(/How long the whole plan takes/)).toBeTruthy();
     await next(); await next(); await chat(); await next(); await fireEvent.press(screen.getByText(/^Launch /));
     await waitFor(() => expect(action('createProject')).toHaveBeenCalledTimes(1));
     const p = published(); expect(p.roadmapWeeks).toBe(12); expect(p.milestones[p.milestones.length - 1].endWeek).toBe(12);

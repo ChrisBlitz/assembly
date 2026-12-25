@@ -19,7 +19,7 @@ import type { Milestone, Project, Task, User } from '@/types';
 
 import { pick } from '@/theme/scheme';
 /**
- * The roadmap: the founder's milestones in order, each with its tasks (To Do → In Progress → In Review → Done), deadlines, owners,
+ * The roadmap: the founder's phases in order, each with its tasks (To Do → In Progress → In Review → Done), deadlines, owners,
  * blockers and overdue work. Assembly tracks the progress; the founder shapes the plan; the team moves their own tasks.
  */
 export function RoadmapBoard({ project, tasks, users, ctx, onChanged }: { project: Project; tasks: Task[]; users: User[]; ctx: TaskCtx; onChanged: () => Promise<unknown> }) {
@@ -66,18 +66,18 @@ export function RoadmapBoard({ project, tasks, users, ctx, onChanged }: { projec
         <View accessibilityLabel={`Roadmap health: ${h.label}`} style={{ borderColor: `${h.color}66`, backgroundColor: `${h.color}1A` }} className="rounded-full border px-2.5 py-0.5"><Text variant="caption" style={{ color: h.color }} className="text-[12px] font-semibold">{h.label}</Text></View>
       </View>
       <Text variant="meta" className="text-[13px]">
-        {health.milestonesDone} of {health.milestones} milestones · {health.tasksDone} of {health.tasks} tasks done{health.overdueTasks ? ` · ${health.overdueTasks} overdue` : ''}{health.blockedTasks ? ` · ${health.blockedTasks} blocked` : ''}{health.lateMilestones ? ` · ${health.lateMilestones} milestone${health.lateMilestones === 1 ? '' : 's'} past deadline` : ''}
+        {health.milestonesDone} of {health.milestones} phases · {health.tasksDone} of {health.tasks} tasks done{health.overdueTasks ? ` · ${health.overdueTasks} overdue` : ''}{health.blockedTasks ? ` · ${health.blockedTasks} blocked` : ''}{health.lateMilestones ? ` · ${health.lateMilestones} phase${health.lateMilestones === 1 ? '' : 's'} past deadline` : ''}
       </Text>
 
       <TimelineStrip project={project} />
 
-      {ms.length === 0 ? <View className="rounded-[18px] border border-dashed border-line p-5"><Text variant="meta" className="text-[13.5px] leading-[19px]">{project.sprintStartedAt ? 'No milestones yet.' : 'No roadmap yet. If you don’t add one, a plain four-step roadmap is created when you start Sprint 1.'}</Text></View> : null}
+      {ms.length === 0 ? <View className="rounded-[18px] border border-dashed border-line p-5"><Text variant="meta" className="text-[13.5px] leading-[19px]">{project.sprintStartedAt ? 'No phases yet.' : 'No roadmap yet. If you don’t add one, a plain four-step roadmap is created when you start Phase 1.'}</Text></View> : null}
 
       {ms.map((m, i) => {
         const p = milestoneProgress(m, tasks); const mine = tasks.filter((t) => t.milestoneId === m.id); const owner = users.find((u) => u.id === m.assigneeId);
         const current = health.current?.id === m.id;
         return (
-          <View key={m.id} accessibilityLabel={`Milestone ${m.title}`} className={`gap-2 rounded-[16px] border bg-surface p-4 ${current ? 'border-ink/20' : 'border-line'}`}>
+          <View key={m.id} accessibilityLabel={`Phase ${m.title}`} className={`gap-2 rounded-[16px] border bg-surface p-4 ${current ? 'border-ink/20' : 'border-line'}`}>
             <View className="flex-row items-start gap-3">
               <PressableScale onPress={() => tick(m)} disabled={p.total > 0 || !(isOwner || m.assigneeId === ctx.meId)} hitSlop={8} to={0.9} haptic={false} accessibilityLabel={`${m.done ? 'Untick' : 'Tick'} ${m.title}`}>
                 <View className={`mt-0.5 h-7 w-7 items-center justify-center rounded-lg border ${m.done ? 'border-live bg-live' : 'border-line'}`}>{m.done ? <Check size={16} color={colors.onInk} strokeWidth={3} /> : <Text variant="strong" className="text-[12.5px] text-mute">{i + 1}</Text>}</View>
@@ -114,8 +114,8 @@ export function RoadmapBoard({ project, tasks, users, ctx, onChanged }: { projec
 
       {loose.length ? <View className="rounded-[16px] border border-line bg-surface p-4"><Text variant="strong" className="text-[15px]">Other tasks</Text>{loose.map(taskRow)}</View> : null}
       {isOwner ? (
-        <PressableScale onPress={() => setMsTarget({ kind: 'new', position: ms.length, startWeek: Math.min(weeks, (ms[ms.length - 1]?.endWeek ?? 0) + 1) })} to={0.985} accessibilityLabel="Add a milestone">
-          <View className="h-[46px] flex-row items-center justify-center gap-2 rounded-2xl border border-dashed border-line"><Plus size={16} color={colors.ink} /><Text variant="strong" className="text-[14px] text-ink">Add a milestone</Text></View>
+        <PressableScale onPress={() => setMsTarget({ kind: 'new', position: ms.length, startWeek: Math.min(weeks, (ms[ms.length - 1]?.endWeek ?? 0) + 1) })} to={0.985} accessibilityLabel="Add a phase">
+          <View className="h-[46px] flex-row items-center justify-center gap-2 rounded-2xl border border-dashed border-line"><Plus size={16} color={colors.ink} /><Text variant="strong" className="text-[14px] text-ink">Add a phase</Text></View>
         </PressableScale>
       ) : null}
 

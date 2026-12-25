@@ -93,13 +93,13 @@ describe('answering an application from a notification', () => {
 });
 
 describe('the plan timeline and the week strip', () => {
-  test('one bar per milestone with its state in words', async () => {
+  test('one bar per phase with its state in words', async () => {
     const p = project({ id: 'p1', roadmapWeeks: 6, sprintStartedAt: ago(8), milestones: [
       { id: 'm1', title: 'Prototype', done: true, target: '', startWeek: 1, endWeek: 2 }, { id: 'm2', title: 'Beta', done: false, target: '', startWeek: 3, endWeek: 5 }] });
     await renderWithQuery(<TimelineStrip project={p as any} />);
     expect(screen.getByText('Week 2 of 6')).toBeTruthy(); expect(screen.getByText('Prototype')).toBeTruthy(); expect(screen.getByText('Beta')).toBeTruthy();
   });
-  test('no milestones with weeks, no timeline', async () => {
+  test('no phases with weeks, no timeline', async () => {
     await renderWithQuery(<TimelineStrip project={project({ milestones: [] }) as any} />); expect(screen.queryByText('Timeline')).toBeNull();
   });
   test('the week strip lists what happened', async () => {

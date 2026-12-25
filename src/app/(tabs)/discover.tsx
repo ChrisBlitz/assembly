@@ -309,7 +309,7 @@ export default function Discover() {
         ) : undefined}
         ListEmptyComponent={
           projects.filter((p) => p.ownerId !== me.id).length === 0 ? (
-            <EmptyState title="No projects yet" body="Assembly is new, so be one of the first: post your idea, and Copilot can help you write it up in a few minutes. Anyone whose skills fit gets a notification when a new project goes live, so check back soon." actionLabel="Create a project" onAction={() => router.navigate('/create')} />
+            <EmptyState title="No projects yet" actionLabel="Create a project" onAction={() => router.navigate('/create')} />
           ) : (
             wide ? (
               <DiscoverEmpty searching={searching} query={deferred} rescues={rescues} suggestions={rescues.length === 0 ? suggestions : []} onClear={clearFilters}

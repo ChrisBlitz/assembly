@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
-import { ArrowUp, RotateCcw, Sparkles } from 'lucide-react-native';
+import { ArrowDown, ArrowUp, Plus, RotateCcw, Sparkles, Trash2 } from 'lucide-react-native';
+import { Stepper } from '@/components/project-form/sections';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
@@ -213,7 +214,7 @@ function ProjectDocument({ draft, setDraft, busy, onRewrite, missing, onReview, 
       {nothing ? (
         <View style={{ borderWidth: 1, borderStyle: 'dashed', borderColor: WEB_EXTRA.borderStrong, borderRadius: 16, padding: 24, gap: 6 }}>
           <Text variant="strong" className="text-[15px]">Your project page appears here</Text>
-          <Text variant="caption" className="text-[13px] leading-[19px]">As you answer, Copilot writes the name, pitch, problem and solution, what V1 includes, the people you need and your first sprint. You can edit any of it.</Text>
+          <Text variant="caption" className="text-[13px] leading-[19px]">As you answer, Copilot writes the name, pitch, problem and solution, what V1 includes, the people you need and a project plan with phases. You can edit any of it.</Text>
         </View>
       ) : null}
       <Section title="Name and pitch" section="tagline" busy={busy} onRewrite={onRewrite} empty={!draft.tagline}>
@@ -264,18 +265,31 @@ function ProjectDocument({ draft, setDraft, busy, onRewrite, missing, onReview, 
           </View>
         ))}
       </Section>
-      <Section title={`First sprint and milestones · ${draft.roadmap_weeks} weeks`} section="milestones" busy={busy} onRewrite={onRewrite} empty={!draft.milestones.length}>
-        {draft.milestones.length === 0 ? <Text variant="caption" className="text-[13px]">Copilot proposes your first sprint and the milestones after it.</Text> : draft.milestones.map((m, i) => (
-          <View key={i} style={{ borderWidth: 1, borderColor: colors.line, borderRadius: 12, padding: 12, gap: 6, backgroundColor: colors.surface }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <Text variant="caption" className="text-[12px]">{i === 0 ? 'First sprint' : `Milestone ${i + 1}`} · {m.start_week === m.end_week ? `week ${m.start_week}` : `weeks ${m.start_week}–${m.end_week}`}</Text>
+      <Section title={`Project plan · ${draft.roadmap_weeks} weeks`} section="milestones" busy={busy} onRewrite={onRewrite} empty={!draft.milestones.length}>
+        {draft.milestones.length === 0 ? <Text variant="caption" className="text-[13px]">Copilot proposes the phases of your project, each with its tasks.</Text> : null}
+        {draft.milestones.map((m, i) => {
+          const upd = (p: Partial<ProjectDraft['milestones'][number]>) => set('milestones', draft.milestones.map((x, j) => (j === i ? { ...x, ...p } : x)));
+          const swap = (d: number) => { const a = [...draft.milestones]; [a[i], a[i + d]] = [a[i + d], a[i]]; set('milestones', a); };
+          const weeks = Math.max(2, draft.roadmap_weeks);
+          return (
+            <View key={i} accessibilityLabel={`Phase ${i + 1}`} style={{ borderWidth: 1, borderColor: colors.line, borderRadius: 12, padding: 12, gap: 8, backgroundColor: colors.surface }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                <Text variant="strong" className="flex-1 text-[12.5px]">{`Phase ${i + 1}`}</Text>
+                <Pressable accessibilityRole="button" accessibilityLabel={`Move phase ${i + 1} up`} disabled={i === 0} onPress={() => swap(-1)} hitSlop={6}><ArrowUp size={16} color={i === 0 ? colors.faint : colors.mute} /></Pressable>
+                <Pressable accessibilityRole="button" accessibilityLabel={`Move phase ${i + 1} down`} disabled={i === draft.milestones.length - 1} onPress={() => swap(1)} hitSlop={6}><ArrowDown size={16} color={i === draft.milestones.length - 1 ? colors.faint : colors.mute} /></Pressable>
+                <Pressable accessibilityRole="button" accessibilityLabel={`Remove phase ${i + 1}`} onPress={() => set('milestones', draft.milestones.filter((_, j) => j !== i))} hitSlop={6}><Trash2 size={16} color={colors.danger} /></Pressable>
+              </View>
+              <TextInput value={m.title} onChangeText={(v) => upd({ title: v.slice(0, 120) })} placeholder="Phase name" placeholderTextColor={colors.faint} accessibilityLabel={`Phase ${i + 1} name`} style={[inputStyle, { fontWeight: '600' }] as never} />
+              <TextInput value={m.goal} onChangeText={(v) => upd({ goal: v.slice(0, 300) })} multiline placeholder="What is this phase for?" placeholderTextColor={colors.faint} accessibilityLabel={`Phase ${i + 1} goal`} style={[inputStyle, { minHeight: 44, textAlignVertical: 'top', fontSize: 13.5 }] as never} />
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}><Text variant="caption" className="text-[12.5px]">Starts in week</Text><Stepper value={m.start_week} min={1} max={weeks} suffix="" onChange={(n) => upd({ start_week: n, end_week: Math.max(n, m.end_week) })} /></View>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}><Text variant="caption" className="text-[12.5px]">Ends in week</Text><Stepper value={m.end_week} min={m.start_week} max={weeks} suffix="" onChange={(n) => upd({ end_week: n })} /></View>
+              <TextInput value={m.tasks.map((t) => t.title).join('\n')} onChangeText={(v) => upd({ tasks: v.split('\n').slice(0, 12).map((t, k) => ({ title: t.slice(0, 120), done_when: m.tasks[k]?.done_when ?? '' })) })}
+                multiline placeholder="One task per line" placeholderTextColor={colors.faint} accessibilityLabel={`Tasks for phase ${i + 1}, one per line`} style={[inputStyle, { minHeight: 70, textAlignVertical: 'top', fontSize: 13.5 }] as never} />
             </View>
-            <TextInput value={m.title} onChangeText={(v) => set('milestones', draft.milestones.map((x, j) => (j === i ? { ...x, title: v.slice(0, 120) } : x)))} accessibilityLabel={`Milestone ${i + 1} title`} style={[inputStyle, { fontWeight: '600' }] as never} />
-            {m.goal ? <Text variant="caption" className="text-[13px]">{m.goal}</Text> : null}
-            <TextInput value={m.tasks.map((t) => t.title).join('\n')} onChangeText={(v) => set('milestones', draft.milestones.map((x, j) => (j === i ? { ...x, tasks: v.split('\n').slice(0, 8).map((t, k) => ({ title: t.slice(0, 120), done_when: x.tasks[k]?.done_when ?? '' })) } : x)))}
-              multiline accessibilityLabel={`Tasks for milestone ${i + 1}, one per line`} style={[inputStyle, { minHeight: 70, textAlignVertical: 'top', fontSize: 13.5 }] as never} />
-          </View>
-        ))}
+          );
+        })}
+        <Pressable accessibilityRole="button" accessibilityLabel="Add a phase" onPress={() => { const last = draft.milestones[draft.milestones.length - 1]; const st = Math.min(Math.max(2, draft.roadmap_weeks), (last?.end_week ?? 0) + 1); set('milestones', [...draft.milestones, { title: '', goal: '', start_week: st, end_week: st, tasks: [] }]); }}
+          style={{ height: 44, borderRadius: 12, borderWidth: 1, borderStyle: 'dashed', borderColor: colors.line, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6 }}><Plus size={15} color={colors.ink} /><Text variant="strong" className="text-[13.5px]">Add a phase</Text></Pressable>
       </Section>
     </ScrollView>
   );
@@ -303,7 +317,7 @@ function Review({ draft, missing, creating, onBack, onCreate, roomy }: { draft: 
       {row('Problem and solution', draft.problem_and_solution)}{row('Who it’s for', draft.audience)}{row('Where it could go', draft.vision)}
       {row('In V1', list(draft.in_v1))}{row('Not in V1', list(draft.out_of_scope))}{row('Technologies', draft.tech.join(', '))}
       {row('People you need', list(draft.roles.map((r) => `${r.title} (${r.hours_per_week} h/week, ${r.skills.join(', ')}): ${r.why}`)))}
-      {row(`Milestones (${draft.roadmap_weeks} weeks)`, list(draft.milestones.map((m, i) => `${i === 0 ? 'First sprint: ' : ''}${m.title} · ${m.tasks.length} ${m.tasks.length === 1 ? 'task' : 'tasks'}`)))}
+      {row(`Phases (${draft.roadmap_weeks} weeks)`, list(draft.milestones.map((m, i) => `${m.title} · ${m.tasks.length} ${m.tasks.length === 1 ? 'task' : 'tasks'}`)))}
       <Text variant="caption" className="text-[12.5px]">Defaults you can change on the project page later: remote, open to people in any country, English, idea stage. Written with AI help: check it says what you mean.</Text>
       <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
         <Button label={creating ? 'Creating…' : 'Create project'} disabled={!!missing.length || creating} onPress={onCreate} />

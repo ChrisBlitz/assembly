@@ -96,7 +96,7 @@ describe('team discussion', () => {
 describe('project health and timeline', () => {
   test('health explains when a project is at risk', async () => {
     await render(<HealthBadge withReason project={project({ milestones: [{ id: 'm', title: 'A', done: false, target: '', targetOn: '2020-01-01' }] }) as any} />);
-    expect(screen.getByLabelText('Health: At risk. 1 milestone overdue')).toBeTruthy();
+    expect(screen.getByLabelText('Health: At risk. 1 phase overdue')).toBeTruthy();
   });
   test('a shipped project reads Shipped', async () => {
     await render(<HealthBadge project={project({ shippedAt: ago(1) }) as any} />); expect(screen.getByLabelText(/^Health: shipped/)).toBeTruthy(); expect(screen.getByText('Shipped')).toBeTruthy();
@@ -107,7 +107,7 @@ describe('project health and timeline', () => {
       { id: 'e1', projectId: 'p1', kind: 'created', actorId: 'bob', createdAt: ago(30) },
     ], isLoading: false });
     await renderWithQuery(<ProjectTimeline projectId="p1" users={store().users} />);
-    expect(screen.getByText('Milestone done: Auth & profiles')).toBeTruthy(); expect(screen.getByText('Bob started the project')).toBeTruthy();
+    expect(screen.getByText('Phase done: Auth & profiles')).toBeTruthy(); expect(screen.getByText('Bob started the project')).toBeTruthy();
   });
 });
 
@@ -172,7 +172,7 @@ describe('audit follow-ups', () => {
     showcase().mockReturnValue({ data: [{ userId: 'me', role: 'Frontend', isOwner: false, badge: true, milestones: [], tasksDone: 0, accomplishments: [{ summary: 'Built the feed', at: ago(5), acknowledgedBy: 'bob', acknowledgedAt: ago(4) }] }], isLoading: false, error: null, refetch: jest.fn() });
     await renderWithQuery(<Showcase />); expect(screen.getByText(/Acknowledged by Bob Chen/)).toBeTruthy();
   });
-  test('Home tells you which milestone to focus on, and says when it is overdue', async () => {
+  test('Home tells you which phase to focus on, and says when it is overdue', async () => {
     store().projects = [project({ id: 'mine', name: 'StudyMate', ownerId: 'me', team: [{ userId: 'me', role: 'Founder', joinedAt: ago(20) }], sprintStartedAt: ago(20), roadmapStartedAt: ago(20),
       milestones: [{ id: 'm1', title: 'Core screens', done: false, target: '', position: 0, startWeek: 1, endWeek: 2, targetOn: '2020-01-01' }] })];
     await renderWithQuery(<Home />); expect(screen.getByText('Focus: Core screens · overdue')).toBeTruthy();

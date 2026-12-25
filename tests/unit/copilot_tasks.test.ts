@@ -47,7 +47,7 @@ test('"ready to review" uses the same minimums as the manual form', () => {
 });
 test('application help is capped to the apply form’s limits', () => {
   const a = normalizeApplication({ matching_skills: Array(20).fill('React'), answers: { note: 'n'.repeat(900), contribution: 'c'.repeat(900), first_week: 'w '.repeat(300) } });
-  assert.equal(a.matching_skills.length, 10); assert.equal(a.answers.note.length, 400); assert.equal(a.answers.contribution.length, 400); assert.equal(a.answers.first_week.split(' ').length, 100);
+  assert.equal(a.matching_skills.length, 6); assert.equal(a.answers.note.length, 300); assert.equal(a.answers.contribution.length, 200); assert.equal(a.answers.first_week.split(' ').length, 50); assert.deepEqual(a.could_contribute, []);
   assert.deepEqual(normalizeApplication(null).gaps, []);
 });
 test('suggested tasks never repeat an existing task or each other; a vague milestone returns a question instead', () => {

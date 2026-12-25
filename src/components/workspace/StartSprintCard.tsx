@@ -18,19 +18,19 @@ export function StartSprintCard({ project, isOwner, ownerName }: { project: Proj
   const checks = startChecks(project);
   const ready = checks.every((c) => c.ok);
   const go = () => Alert.alert(
-    'Start the sprint?',
+    'Start the phase?',
     `The clock starts now and runs for ${plannedDays(project)} days. The 4-week checklist is created and everyone checks in every Sunday.`,
-    [{ text: 'Not yet', style: 'cancel' }, { text: 'Start sprint', onPress: async () => {
+    [{ text: 'Not yet', style: 'cancel' }, { text: 'Start phase', onPress: async () => {
       setBusy(true);
       try { await startSprint(project.id); await actions.refresh(); success(); }
-      catch (e) { warn(); Alert.alert('Couldn’t start the sprint', friendlyMessage(e)); }
+      catch (e) { warn(); Alert.alert('Couldn’t start the phase', friendlyMessage(e)); }
       finally { setBusy(false); }
     } }],
   );
   return (
     <View className="gap-4 rounded-[16px] border border-line bg-surface p-5">
-      <View><Text variant="section">{isOwner ? 'Ready to start your sprint?' : 'The sprint hasn’t started yet'}</Text>
-        <Text variant="caption" className="mt-1">{isOwner ? `One thing first. The sprint is a ${plannedDays(project)}-day plan; the clock only starts when you press the button.` : `${ownerName} will start it once the team is ready. You’ll be told.`}</Text></View>
+      <View><Text variant="section">{isOwner ? 'Ready to start your phase?' : 'The phase hasn’t started yet'}</Text>
+        <Text variant="caption" className="mt-1">{isOwner ? `One thing first. The phase is a ${plannedDays(project)}-day plan; the clock only starts when you press the button.` : `${ownerName} will start it once the team is ready. You’ll be told.`}</Text></View>
       <View className="gap-2.5">
         {checks.map((c) => (
           <PressableScale key={c.key} disabled haptic={false} to={0.98}>
@@ -42,7 +42,7 @@ export function StartSprintCard({ project, isOwner, ownerName }: { project: Proj
         ))}
       </View>
       <Text variant="caption" className="text-[12.5px]">GitHub, Figma and Discord links are optional. {isOwner ? 'Add whichever your project uses from the workspace.' : ''}</Text>
-      {isOwner ? <Button label={busy ? 'Starting…' : 'Start the sprint'} full disabled={!ready || busy} onPress={go} /> : null}
+      {isOwner ? <Button label={busy ? 'Starting…' : 'Start the phase'} full disabled={!ready || busy} onPress={go} /> : null}
     </View>
   );
 }

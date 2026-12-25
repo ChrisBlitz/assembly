@@ -43,7 +43,7 @@ test('the sprint clock: day N of the total, days left, and what it says once it 
   assert.equal(sprintClock({}, new Date('2026-11-08T12:00:00')), null);
   assert.deepEqual(sprintClock(p, new Date('2026-11-08T12:00:00')), { startsOn: '2026-11-01', endsOn: '2026-12-01', day: 8, total: 30, left: 23, over: false, label: 'Day 8 of 30 · 23 days left' });
   assert.equal(sprintClock(p, new Date('2026-12-01T10:00:00'))!.label, 'Day 30 of 30 · ends today');
-  assert.equal(sprintClock(p, new Date('2026-12-04T10:00:00'))!.label, 'Sprint ended 3 days ago'); assert.equal(sprintClock(p, new Date('2026-12-02T10:00:00'))!.label, 'Sprint ended 1 day ago');
+  assert.equal(sprintClock(p, new Date('2026-12-04T10:00:00'))!.label, 'Phase ended 3 days ago'); assert.equal(sprintClock(p, new Date('2026-12-02T10:00:00'))!.label, 'Phase ended 1 day ago');
   assert.equal(sprintClock(p, new Date('2026-11-01T10:00:00'))!.label, 'Day 1 of 30 · 30 days left');
 });
 test('each week covers a quarter of the sprint', () => {

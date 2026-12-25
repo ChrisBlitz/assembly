@@ -2,7 +2,7 @@
 // Pure (no Deno APIs, no network), so it is unit-tested under Node. Used by supabase/functions/copilot.
 
 /** Limits that match the Create project form and the database (blueprint.ts LIMITS, roadmapErrors, tasks). */
-export const PLAN_LIMITS = { problemWords: 300, scopeChars: 600, milestones: 8, tasksPerMilestone: 8, milestoneTitle: 120, milestoneDetails: 300, taskTitle: 120, roles: 4, weeksMin: 2, weeksMax: 26 } as const;
+export const PLAN_LIMITS = { problemWords: 300, scopeChars: 600, milestones: 12, tasksPerMilestone: 10, milestoneTitle: 120, milestoneDetails: 300, taskTitle: 120, roles: 4, weeksMin: 2, weeksMax: 26 } as const;
 
 /** Input sent by the page. Everything is the person's own words; lengths are capped here, not trusted. */
 export interface CopilotInput {
@@ -52,8 +52,8 @@ Rules for the plan:
 - Be concrete and specific to THIS idea. Name the actual screens, endpoints, data, integrations and checks. Never write generic filler such as "build the backend", "do research", "polish", "testing" on its own.
 - Scope V1 hard: the smallest version a real user could try and give feedback on. Put everything else in out_of_scope, with the most tempting extras named explicitly.
 - Size it for a volunteer team: assume the hours given (default 5 to 8 hours a week per person) and the weeks given (default 6 to 10). If the idea is too big for that, cut scope rather than stretch weeks.
-- Milestones: 3 to 8, in order, each ending in something demonstrable. Weeks are 1-based and must fit inside roadmap_weeks; milestones may overlap.
-- Tasks: 3 to 8 per milestone. Each task title is one concrete action with its deliverable, at most 100 characters, starting with a verb (for example "Build the /api/quiz POST endpoint that returns 5 questions as JSON"). done_when is a checkable finish line (for example "Returns 5 questions for a 2-page PDF in under 10 seconds").
+- Phases (the milestones field holds them): the plan is a list of sequential phases. Use about 4 for a typical project, but let the real scope and complexity decide: fewer for a small idea, more for a large one, and never add a phase just to reach 4. Each phase has a short name (title), a one-sentence goal, a timeframe in weeks (start_week, end_week) and its tasks, and ends in something demonstrable. Weeks are 1-based and must fit inside roadmap_weeks; phases follow one another.
+- Tasks: 3 to 8 per phase. Each task title is one concrete action with its deliverable, at most 100 characters, starting with a verb (for example "Build the /api/quiz POST endpoint that returns 5 questions as JSON"). done_when is a checkable finish line (for example "Returns 5 questions for a 2-page PDF in under 10 seconds").
 - Roles: at most 4 people the founder still needs, with the specific skills and why that role exists in this plan. Do not include the founder.
 - problem_and_solution: plain prose, at most 220 words: who has the problem, what it costs them, what the product does about it, and why now. No headings or bullet points.
 - in_v1 and out_of_scope: 3 to 8 short items each, at most 90 characters each.
@@ -91,7 +91,7 @@ export function userMessage(i: CopilotInput): string {
     `One-line pitch: ${i.pitch || '(none yet)'}`,
     `Category: ${i.category || '(not chosen)'}`,
     i.tech?.length ? `Technologies the founder listed: ${i.tech.join(', ')}` : '',
-    i.idea ? `More about the idea, in the founder's words:\n${i.idea}` : 'The founder has not written more than the name and pitch: infer a sensible, specific plan from them.',
+    i.idea ? `The founder's own problem and solution, in their words. Treat it as the source of truth: build every part of the plan around it and do not contradict it:\n${i.idea}` : 'The founder has not written more than the name and pitch: infer a sensible, specific plan from them.',
     i.audience ? `Who it is for: ${i.audience}` : '',
     i.weeks ? `Weeks the founder wants for V1: ${i.weeks}` : '',
     i.hoursPerWeek ? `Hours a week each person can give: ${i.hoursPerWeek}` : '',

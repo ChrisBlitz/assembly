@@ -22,15 +22,15 @@ describe('project page', () => {
     expect(screen.getByText('How you’d fit')).toBeTruthy(); await waitFor(() => expect(screen.getByText(/Actively being built|Just started|Slowing down|Quiet/)).toBeTruthy());
     await fireEvent.press(screen.getByText('Apply')); expect(router.push).toHaveBeenCalledWith('/apply/p1?role=r1');
   });
-  test('the plan is shown: what is in V1, what is out of scope, when the sprint ends, and the Figma and Discord links', async () => {
+  test('the plan is shown: what is in V1, what is out of scope, when the phase ends, and the Figma and Discord links', async () => {
     const end = new Date(Date.now() + 10 * 86_400_000); const iso = `${end.getFullYear()}-${String(end.getMonth() + 1).padStart(2, '0')}-${String(end.getDate()).padStart(2, '0')}`;
     open(project({ mvpIn: 'Upload notes, get a quiz', mvpOut: 'Mobile app and payments', sprintEndsOn: iso, figmaUrl: 'https://figma.com/file/abc', discordUrl: 'https://discord.gg/xyz' }));
     await renderWithQuery(<ProjectDetail />);
     expect(screen.getByText('The plan')).toBeTruthy(); expect(screen.getByText('Upload notes, get a quiz')).toBeTruthy(); expect(screen.getByText('Mobile app and payments')).toBeTruthy();
-    expect(screen.getByText(/day sprint · starts when the team is ready/)).toBeTruthy(); expect(screen.queryByText(/days left/)).toBeNull();   // only a proposal while recruiting: no countdown
+    expect(screen.getByText(/day phase · starts when the team is ready/)).toBeTruthy(); expect(screen.queryByText(/days left/)).toBeNull();   // only a proposal while recruiting: no countdown
     expect(screen.getByText('figma.com/file/abc')).toBeTruthy(); expect(screen.getByText('discord.gg/xyz')).toBeTruthy();
   });
-  test('once the sprint has started the plan shows the real end date and the days left', async () => {
+  test('once the phase has started the plan shows the real end date and the days left', async () => {
     const end = new Date(Date.now() + 10 * 86_400_000); const iso = `${end.getFullYear()}-${String(end.getMonth() + 1).padStart(2, '0')}-${String(end.getDate()).padStart(2, '0')}`;
     open(project({ mvpIn: 'Upload notes', mvpOut: 'Payments', sprintEndsOn: iso, sprintStartedAt: new Date(Date.now() - 5 * 86_400_000).toISOString() }));
     await renderWithQuery(<ProjectDetail />); expect(screen.getByText(/10 days left/)).toBeTruthy();

@@ -2,6 +2,7 @@ import { isHandleTakenError } from '@/lib/handle';
 import type { Application, DecisionStatus, HighlightedWork, PastProject, Project, ProjectInput, UpdateKind, User } from '@/types';
 import type { ApplicationRow, ProfileRow, ProjectRow } from '@/types/database';
 import { toError } from '@/lib/errors';
+import { layoutSprints } from '@/lib/sprintBoard';
 import { supabase } from '@/lib/supabase';
 import { toApplication, toProject, toUser } from './mappers';
 
@@ -103,8 +104,19 @@ export async function createProject(input: ProjectInput): Promise<{ id: string; 
     if (m.error) throw toError(m.error);
     // Starter tasks go into their milestone, unassigned: the founder hands them out once people join.
     const byPos = new Map(((m.data ?? []) as { id: string; position: number }[]).map((r) => [r.position, r.id]));
-    const tasks = input.milestones.flatMap((x, i) => (x.tasks ?? []).filter((t) => t.trim()).map((t) => ({ project_id: id, title: t.trim().slice(0, 120), milestone_id: byPos.get(i) ?? null })));
-    if (tasks.length) { const t = await supabase.from('tasks').insert(tasks); if (t.error) throw toError(t.error); }
+    // The roadmap is laid out as sprints: each task goes to the sprint its milestone starts in, and every sprint gets a name and a goal.
+    // A database without the sprint columns (an older Preview) still gets plain tasks.
+    const layout = layoutSprints(input.milestones);
+    const sprintOf = (i: number) => layout.find((l) => l.milestoneIndexes.includes(i))?.no;
+    const plain = input.milestones.flatMap((x, i) => (x.tasks ?? []).filter((t) => t.trim()).map((t) => ({ project_id: id, title: t.trim().slice(0, 120), milestone_id: byPos.get(i) ?? null, sprint_no: sprintOf(i) ?? 1 })));
+    if (plain.length) {
+      const t = await supabase.from('tasks').insert(plain);
+      if (t.error) { const u = await supabase.from('tasks').insert(plain.map(({ sprint_no: _s, ...r }) => r)); if (u.error) throw toError(u.error); }
+    }
+    if (layout.length) {
+      // Best effort: the plan is still saved if the sprint names cannot be (they can be written again in Plan).
+      try { await (supabase as unknown as { from: (t: string) => { upsert: (r: unknown, o: unknown) => PromiseLike<unknown> } }).from('sprint_plans').upsert(layout.map((l) => ({ project_id: id, sprint_no: l.no, name: l.name, objective: l.objective })), { onConflict: 'project_id,sprint_no' }); } catch { /* older database */ }
+    }
   }
   return { id, name: input.name, roleCount: input.roles.length, milestoneCount: input.milestones.length };
 }

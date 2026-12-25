@@ -50,7 +50,7 @@ export function DiscoverHeader({ scope, query, onQuery, searchRef, onFocus, onBl
             <Search size={14} color={colors.faint} />
             <TextInput ref={searchRef as never} value={query} onChangeText={onQuery} onFocus={() => { setFocused(true); onFocus(); }} onBlur={() => { setFocused(false); onBlur(); }}
               placeholder="Search seats, projects, stack" placeholderTextColor={colors.faint} accessibilityLabel="Search projects" autoCorrect={false}
-              style={{ flex: 1, fontFamily: 'Geist_400Regular_Italic', fontSize: 13.5 * textScale, color: colors.ink, outlineStyle: 'none' as never, height: 34 }} />
+              style={{ flex: 1, fontFamily: 'Geist_400Regular', fontSize: 13.5 * textScale, color: colors.ink, outlineStyle: 'none' as never, height: 34 }} />
             {query ? <Pressable onPress={() => onQuery('')} accessibilityLabel="Clear search"><X size={14} color={colors.faint} /></Pressable> : <Kbd>/</Kbd>}
           </View>
           <Btn icon={<Filter size={14} color={colors.ink} />} onPress={onOpenFilters} accessibilityLabel={`Filters${filterCount ? `, ${filterCount} active` : ''}`} style={{ height: 36 }}>

@@ -32,13 +32,13 @@ test('the schema closes every object and requires every field (as structured out
 test('a plan is capped to what the form and database accept, and weeks always fit', () => {
   const p = normalizePlan({
     problem_and_solution: 'word '.repeat(400), in_v1: Array(12).fill('x'.repeat(200)), out_of_scope: ['a'], roadmap_weeks: 50,
-    milestones: Array(10).fill({ title: 't'.repeat(200), goal: 'g'.repeat(400), start_week: 40, end_week: 2, tasks: Array(12).fill({ title: 'k'.repeat(300), done_when: 'd' }) }),
+    milestones: Array(15).fill({ title: 't'.repeat(200), goal: 'g'.repeat(400), start_week: 40, end_week: 2, tasks: Array(14).fill({ title: 'k'.repeat(300), done_when: 'd' }) }),
     roles: Array(6).fill({ title: 'Backend', skills: Array(9).fill('Go'), hours_per_week: 200, why: 'w' }), risks: [], first_week: [],
   });
   assert.equal(p.problem_and_solution.split(' ').length, 300); assert.equal(p.in_v1.length, 8); assert.equal(p.in_v1[0].length, 90);
-  assert.equal(p.roadmap_weeks, PLAN_LIMITS.weeksMax); assert.equal(p.milestones.length, 8);
+  assert.equal(p.roadmap_weeks, PLAN_LIMITS.weeksMax); assert.equal(p.milestones.length, PLAN_LIMITS.milestones);
   const m = p.milestones[0]; assert.equal(m.title.length, 120); assert.equal(m.goal.length, 300); assert.ok(m.start_week >= 1 && m.end_week >= m.start_week && m.end_week <= p.roadmap_weeks);
-  assert.equal(m.tasks.length, 8); assert.equal(m.tasks[0].title.length, 120); assert.equal(p.roles.length, 4); assert.equal(p.roles[0].hours_per_week, 40); assert.equal(p.roles[0].skills.length, 6);
+  assert.equal(m.tasks.length, PLAN_LIMITS.tasksPerMilestone); assert.equal(m.tasks[0].title.length, 120); assert.equal(p.roles.length, 4); assert.equal(p.roles[0].hours_per_week, 40); assert.equal(p.roles[0].skills.length, 6);
 });
 test('garbage in gives an empty but valid plan, never a crash', () => {
   const p = normalizePlan(null); assert.equal(p.milestones.length, 0); assert.equal(p.roadmap_weeks, 8);

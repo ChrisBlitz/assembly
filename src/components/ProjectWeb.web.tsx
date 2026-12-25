@@ -1,3 +1,4 @@
+import { releasedTasks } from '@/lib/sprintBoard';
 import { router } from 'expo-router';
 import { Bookmark, Check, Ellipsis, Info, Lock, Share2, X } from 'lucide-react-native';
 import { useMemo, useRef, useState } from 'react';
@@ -100,7 +101,8 @@ function WhyFits({ props }: { props: ProjectWebProps }) {
 export function ProjectWeb(props: ProjectWebProps) {
   const { project, owner, users, me, isOwner, isMember, dormant, closed, applyable, myLive, similar, updates, vouchState, onVouch, onManage, onMenu, onShare, onPost, onApply, onWorkspace, extras, renderReplies } = props;
   const { saved, toggle } = useSaved();
-  const { data: tasks = [] } = useTasks(project.id, isMember);
+  const { data: allT = [] } = useTasks(project.id, isMember);
+  const tasks = releasedTasks(allT, project);
   const applications = useStore((s) => s.applications);
   const { width } = useWindowDimensions();
   const showToc = width >= 1280;
@@ -119,8 +121,8 @@ export function ProjectWeb(props: ProjectWebProps) {
   const healthDot = (health.status === 'active' || health.status === 'completed' ? 'shp' : health.status === 'at_risk' ? 'bld' : 'idea') as 'shp' | 'bld' | 'idea';
   const timeline = [
     { label: 'Started', at: short(project.createdAt), done: true },
-    ...(project.sprintStartedAt ? [{ label: `Sprint ${project.sprintNumber ?? 1}`, at: short(project.sprintStartedAt), done: true }] : []),
-    ...(project.shippedAt ? [{ label: 'Shipped', at: short(project.shippedAt), done: true }] : [{ label: 'Now', at: 'Now', done: true }, ...(project.sprintEndsOn ? [{ label: 'Sprint ends', at: short(project.sprintEndsOn), done: false }] : [])]),
+    ...(project.sprintStartedAt ? [{ label: `Phase ${project.sprintNumber ?? 1}`, at: short(project.sprintStartedAt), done: true }] : []),
+    ...(project.shippedAt ? [{ label: 'Shipped', at: short(project.shippedAt), done: true }] : [{ label: 'Now', at: 'Now', done: true }, ...(project.sprintEndsOn ? [{ label: 'Phase ends', at: short(project.sprintEndsOn), done: false }] : [])]),
   ];
   const sortedUpdates = [...updates.filter((u) => u.isAnnouncement), ...updates.filter((u) => !u.isAnnouncement)];
   const lastUpdate = sortedUpdates[0]?.createdAt;
@@ -165,7 +167,7 @@ export function ProjectWeb(props: ProjectWebProps) {
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
               <Chip tone={stageTone} dot>{stageLabel}</Chip>
               <Chip tone={healthDot} dot>{health.label}</Chip>
-              <Meta>Started {short(project.createdAt)}{clock ? ` · Sprint ${project.sprintNumber ?? 1}` : ''}</Meta>
+              <Meta>Started {short(project.createdAt)}{clock ? ` · Phase ${project.sprintNumber ?? 1}` : ''}</Meta>
             </View>
             <View accessibilityRole={'heading' as never} aria-level={1}><Tx serif s={68} lh={1.02} numberOfLines={2} style={{ letterSpacing: -1.4 }}>{project.name}</Tx></View>
             <Tx serif s={22} tone="ink2" lh={1.45} style={{ maxWidth: 820, fontFamily: 'Newsreader_500Medium' }}>{project.tagline}</Tx>
@@ -225,7 +227,7 @@ export function ProjectWeb(props: ProjectWebProps) {
 
             {ms.length ? (
               <View {...sect('Roadmap')}>
-                <SH n={num('Roadmap')} title="Roadmap" sub={`${ms.filter((m) => m.done).length} of ${ms.length} milestones done`} />
+                <SH n={num('Roadmap')} title="Roadmap" sub={`${ms.filter((m) => m.done).length} of ${ms.length} phases done`} />
                 <Card pad={22}>
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 22 }}>
                     {ms.slice(0, 6).map((m, i, arr) => {
@@ -233,7 +235,7 @@ export function ProjectWeb(props: ProjectWebProps) {
                       const current = !m.done && focus?.milestone.id === m.id;
                       const word = m.done ? 'Done' : current ? `In progress${p.pct > 0 ? ` · ${Math.round(p.pct * 100)}%` : ''}` : 'Planned';
                       return (
-                        <View key={m.id} accessible accessibilityLabel={`Milestone ${i + 1}: ${m.title}. ${word}`} style={{ flexBasis: 170, flexGrow: 1, minWidth: 160, paddingRight: 14 }}>
+                        <View key={m.id} accessible accessibilityLabel={`Phase ${i + 1}: ${m.title}. ${word}`} style={{ flexBasis: 170, flexGrow: 1, minWidth: 160, paddingRight: 14 }}>
                           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                             <View style={{ width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: m.done ? colors.live : colors.surface, borderWidth: 2, borderColor: m.done ? colors.live : current ? colors.ink : WEB_EXTRA.borderStrong }}>
                               {m.done ? <Check size={14} color={colors.onInk} strokeWidth={3} /> : current ? <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: colors.ink }} /> : <Tx mono s={11} w={500} tone="ink3" lh={1}>{i + 1}</Tx>}
@@ -368,7 +370,7 @@ export function ProjectWeb(props: ProjectWebProps) {
 
           <View accessibilityRole={'complementary' as never} accessibilityLabel="Your match" style={{ width: 380, gap: 16, position: 'sticky', top: 24, alignSelf: 'flex-start' } as never}>
             {isMember ? (
-              <Card pad={22} gap={12}><Tx s={17} w={600}>{isOwner ? 'You lead this project' : 'You’re on this team'}</Tx><Tx s={13.5} tone="ink3" lh={1.45}>Your sprint, tasks, check-ins and the team discussion live in the workspace.</Tx><Btn kind="primary" size="lg" full onPress={onWorkspace}>Open workspace</Btn></Card>
+              <Card pad={22} gap={12}><Tx s={17} w={600}>{isOwner ? 'You lead this project' : 'You’re on this team'}</Tx><Tx s={13.5} tone="ink3" lh={1.45}>Your phase, tasks, check-ins and the team discussion live in the workspace.</Tx><Btn kind="primary" size="lg" full onPress={onWorkspace}>Open workspace</Btn></Card>
             ) : <WhyFits props={props} />}
             <Card pad={18} gap={10}>
               <Tx mono s={11} w={500} tone="ink3" ls={0.9} style={{ textTransform: 'uppercase' }}>Project health</Tx>

@@ -41,7 +41,7 @@ test('Home: "next steps" runs straight away with no typing', async () => {
   await open(); await fireEvent.press(screen.getByText('What should I work on next?'));
   await waitFor(() => screen.getByText('Finish "Upload screen"')); expect(mockAsk).toHaveBeenCalledWith(expect.objectContaining({ kind: 'next_steps' }));
 });
-test('Workspace (founder): a drafted update is shown to copy, never sent; sprint planning offers ticked tasks that are added only on "Add"', async () => {
+test('Workspace (founder): a drafted update is shown to copy, never sent; phase planning offers ticked tasks that are added only on "Add"', async () => {
   mockPath = `/workspace/${ID}`;
   mockAsk.mockResolvedValueOnce({ ok: true, result: { ...EMPTY, suggested_text: 'Update: finished the upload screen.' } })
     .mockResolvedValueOnce({ ok: true, result: { ...EMPTY, items: [{ title: 'Goal: parsing works', detail: '' }], tasks: [{ title: 'Write the PDF parser', done_when: 'Text comes out' }, { title: 'Add the quiz endpoint', done_when: 'Returns 5 questions' }] } });
@@ -49,7 +49,7 @@ test('Workspace (founder): a drafted update is shown to copy, never sent; sprint
   await fireEvent.press(screen.getByText('Draft a project update'));
   await waitFor(() => screen.getByText('Update: finished the upload screen.'));
   expect(screen.getByText(/Nothing is sent or saved/)).toBeTruthy(); expect(mockAsk).toHaveBeenCalledWith({ kind: 'update_draft', question: '', projectId: ID });
-  await fireEvent.press(screen.getByText('Plan the next sprint'));
+  await fireEvent.press(screen.getByText('Plan the next phase'));
   await waitFor(() => screen.getByText('Add 2 to the board'));
   expect(mockCreate).not.toHaveBeenCalled();
   await fireEvent.press(screen.getByText('Add the quiz endpoint'));            // untick one
@@ -57,11 +57,11 @@ test('Workspace (founder): a drafted update is shown to copy, never sent; sprint
   await waitFor(() => expect(mockCreate).toHaveBeenCalledTimes(1));
   expect(mockCreate).toHaveBeenCalledWith(ID, { title: 'Write the PDF parser', milestoneId: 'm1' });
 });
-test('Workspace: a teammate (not the founder) is not offered sprint planning, and a non-member sees a plain message', async () => {
+test('Workspace: a teammate (not the founder) is not offered phase planning, and a non-member sees a plain message', async () => {
   mockPath = `/workspace/${ID}`;
   store().projects = [project({ id: ID, name: 'Quiz Lab', ownerId: 'someone', team: [{ userId: 'someone', role: 'Founder', joinedAt: ago(9) }, { userId: 'me', role: 'Dev', joinedAt: ago(5) }] })];
   await open();
-  expect(screen.queryByText('Plan the next sprint')).toBeNull(); expect(screen.getByText('Draft a project update')).toBeTruthy();
+  expect(screen.queryByText('Plan the next phase')).toBeNull(); expect(screen.getByText('Draft a project update')).toBeTruthy();
 });
 test('Workspace: someone who is not on the team gets a plain message and no actions', async () => {
   mockPath = `/workspace/${ID}`;

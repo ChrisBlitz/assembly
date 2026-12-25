@@ -122,11 +122,11 @@ export function move<T>(list: T[], i: number, dir: -1 | 1): T[] {
 }
 /** What the founder's draft must look like before it can be posted. */
 export function roadmapErrors(ms: MilestoneDraft[], weeks: number): string | null {
-  if (ms.length === 0) return 'Add at least one milestone.';
-  if (ms.some((m) => !m.title.trim())) return 'Every milestone needs a title.';
-  if (ms.some((m) => m.title.trim().length > 120)) return 'Keep milestone titles to 120 characters.';
+  if (ms.length === 0) return 'Add at least one phase.';
+  if (ms.some((m) => !m.title.trim())) return 'Every phase needs a title.';
+  if (ms.some((m) => m.title.trim().length > 120)) return 'Keep phase titles to 120 characters.';
   if (ms.some((m) => m.details.length > 300)) return 'Keep each description to 300 characters.';
-  if (ms.some((m) => m.startWeek < 1 || m.endWeek < m.startWeek || m.endWeek > weeks)) return `Each milestone must fit inside the ${weeks}-week roadmap.`;
+  if (ms.some((m) => m.startWeek < 1 || m.endWeek < m.startWeek || m.endWeek > weeks)) return `Each phase must fit inside the ${weeks}-week roadmap.`;
   return null;
 }
 
@@ -141,6 +141,8 @@ export const toTask = (r: any): Task => ({
   id: r.id, projectId: r.project_id, title: r.title, description: r.description ?? '', status: r.status, assigneeId: r.assignee_id ?? undefined, dueOn: r.due_on ?? undefined,
   createdBy: r.created_by ?? undefined, createdAt: r.created_at, priority: r.priority ?? 'normal', blocked: !!r.blocked, blockedReason: r.blocked_reason ?? '', milestoneId: r.milestone_id ?? undefined,
   statusChangedAt: r.status_changed_at ?? undefined, completedAt: r.completed_at ?? undefined,
+  sprintNo: r.sprint_no ?? undefined, acceptance: r.acceptance ?? '', startNote: r.start_note ?? undefined, startedAt: r.started_at ?? undefined,
+  submittedSummary: r.submitted_summary ?? undefined, submittedAt: r.submitted_at ?? undefined, approvedAt: r.approved_at ?? undefined,
 });
 export function useTasks(projectId: string | undefined, enabled = true) {
   return useQuery({
@@ -167,12 +169,62 @@ export async function setTaskStatus(taskId: string, status: TaskStatus, note?: s
 export const setTaskBlocked = (taskId: string, blocked: boolean, reason: string | null) => rpc('set_task_blocked', { p_task: taskId, p_blocked: blocked, p_reason: reason });
 export const startNextSprint = (projectId: string, review: string, days: number, focus: string | null) => rpc('start_next_sprint', { p_project: projectId, p_review: review, p_days: days, p_focus: focus });
 
-/** Founder-only edits (the database refuses anyone else). */
-export async function createTask(projectId: string, t: { title: string; milestoneId?: string | null; assigneeId?: string | null; dueOn?: string | null; description?: string }) {
-  ok(await supabase.from('tasks').insert({ project_id: projectId, title: t.title.trim(), milestone_id: t.milestoneId ?? null, assignee_id: t.assigneeId ?? null, due_on: t.dueOn ?? null, description: t.description ?? '' }));
+// ───────── The sprint board (migration 063): every move asks for a note, and only the founder approves ─────────
+export const startTask = (taskId: string, note: string) => rpc('start_task', { p_task: taskId, p_note: note });
+// The screenshot is only sent when there is one. A database without migration 064 does not know that argument yet: then the screenshot link
+// travels in the notes instead, so nothing is lost.
+export async function submitTask(taskId: string, summary: string, link: string | null, notes: string | null, screenshot?: string | null): Promise<void> {
+  const base = { p_task: taskId, p_summary: summary, p_link: link, p_notes: notes };
+  if (!screenshot) return rpc('submit_task', base);
+  const { error } = await supabase.rpc('submit_task', { ...base, p_screenshot: screenshot });
+  if (!error) return;
+  if (/could not find the function|schema cache/i.test(error.message ?? '')) return rpc('submit_task', { ...base, p_notes: [notes, `Screenshot: ${screenshot}`].filter(Boolean).join('\n') });
+  throw toError(error);
 }
-export async function updateTask(id: string, patch: { title?: string; assigneeId?: string | null; dueOn?: string | null; milestoneId?: string | null }) {
+export const reviewTask = (taskId: string, decision: 'approve' | 'changes', feedback: string | null) => rpc('review_task', { p_task: taskId, p_decision: decision, p_feedback: feedback });
+export const completeProjectSprint = (projectId: string, review: string | null) => rpc('complete_project_sprint', { p_project: projectId, p_review: review });
+export const releaseNextSprint = (projectId: string, days: number, focus: string | null) => rpc('release_next_sprint', { p_project: projectId, p_days: days, p_focus: focus });
+
+export interface TaskEvent { id: string; kind: 'assigned' | 'started' | 'submitted' | 'approved' | 'changes_requested'; body: string; link?: string; screenshot?: string; notes?: string; actorId?: string; createdAt: string }
+export function useTaskEvents(taskId: string | undefined, enabled = true) {
+  return useQuery({
+    queryKey: ['task-events', taskId ?? ''], enabled: !!taskId && enabled, staleTime: 10_000, retry: 0,
+    queryFn: async (): Promise<TaskEvent[]> => {
+      const { data, error } = await (supabase as unknown as { from: (t: string) => any }).from('task_events').select('*').eq('task_id', taskId).order('created_at', { ascending: true });
+      if (error) throw toError(error);
+      return ((data ?? []) as any[]).map((r) => ({ id: r.id, kind: r.kind, body: r.body ?? '', link: r.meta?.link, screenshot: r.meta?.screenshot, notes: r.meta?.notes, actorId: r.actor_id ?? undefined, createdAt: r.created_at }));
+    },
+  });
+}
+
+export interface SprintPlan { sprintNo: number; name: string; objective: string; startsOn?: string; endsOn?: string }
+export function useSprintPlans(projectId: string | undefined, enabled = true) {
+  return useQuery({
+    queryKey: ['sprint-plans', projectId ?? ''], enabled: !!projectId && enabled, staleTime: 10_000, retry: 0,
+    queryFn: async (): Promise<SprintPlan[]> => {
+      const { data, error } = await (supabase as unknown as { from: (t: string) => any }).from('sprint_plans').select('*').eq('project_id', projectId).order('sprint_no');
+      if (error) throw toError(error);
+      return ((data ?? []) as any[]).map((r) => ({ sprintNo: r.sprint_no, name: r.name ?? '', objective: r.objective ?? '', startsOn: r.starts_on ?? undefined, endsOn: r.ends_on ?? undefined }));
+    },
+  });
+}
+export async function saveSprintPlan(projectId: string, p: SprintPlan) {
+  ok(await (supabase as unknown as { from: (t: string) => any }).from('sprint_plans').upsert({ project_id: projectId, sprint_no: p.sprintNo, name: p.name.trim(), objective: p.objective.trim(), starts_on: p.startsOn || null, ends_on: p.endsOn || null }, { onConflict: 'project_id,sprint_no' }));
+}
+
+/** Founder-only edits (the database refuses anyone else). */
+export async function createTask(projectId: string, t: { title: string; milestoneId?: string | null; assigneeId?: string | null; dueOn?: string | null; description?: string; acceptance?: string; priority?: 'low' | 'normal' | 'high'; sprintNo?: number | null }) {
+  const row: Record<string, unknown> = { project_id: projectId, title: t.title.trim(), milestone_id: t.milestoneId ?? null, assignee_id: t.assigneeId ?? null, due_on: t.dueOn ?? null, description: t.description ?? '' };
+  // These columns exist from migration 063; they are only sent when used, so an older database keeps working.
+  if (t.acceptance) row.acceptance = t.acceptance; if (t.priority && t.priority !== 'normal') row.priority = t.priority; if (t.sprintNo) row.sprint_no = t.sprintNo;
+  ok(await supabase.from('tasks').insert(row));
+}
+export async function updateTask(id: string, patch: { title?: string; assigneeId?: string | null; dueOn?: string | null; milestoneId?: string | null; description?: string; acceptance?: string; priority?: 'low' | 'normal' | 'high'; sprintNo?: number }) {
   const row: Record<string, unknown> = {};
+  if (patch.description !== undefined) row.description = patch.description.trim();
+  if (patch.acceptance !== undefined) row.acceptance = patch.acceptance.trim();
+  if (patch.priority !== undefined) row.priority = patch.priority;
+  if (patch.sprintNo !== undefined) row.sprint_no = patch.sprintNo;
   if (patch.title !== undefined) row.title = patch.title.trim();
   if (patch.assigneeId !== undefined) row.assignee_id = patch.assigneeId;
   if (patch.dueOn !== undefined) row.due_on = patch.dueOn;

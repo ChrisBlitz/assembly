@@ -9,7 +9,7 @@ import { useStore } from '@/lib/store';
 import { colors } from '@/theme';
 import type { Project } from '@/types';
 
-/** A project you're on: cover, your role, milestone progress, and a shortcut into its hub. */
+/** A project you're on: cover, your role, phase progress, and a shortcut into its hub. */
 export function MyProjectCard({ project, role, width }: { project: Project; role: string; width?: number }) {
   const users = useStore((s) => s.users);
   const m = momentum(project);
@@ -31,7 +31,7 @@ export function MyProjectCard({ project, role, width }: { project: Project; role
         <View className="mt-2.5 flex-row items-center justify-between">
           <View className="flex-row items-center gap-1.5">
             <MessageCircle size={14} color={colors.faint} />
-            <Text variant="caption" className="text-[12px]">{m.totalMilestones ? `${m.shipped}/${m.totalMilestones} milestones` : 'No milestones yet'}</Text>
+            <Text variant="caption" className="text-[12px]">{m.totalMilestones ? `${m.shipped}/${m.totalMilestones} phases` : 'No phases yet'}</Text>
           </View>
           <View className="rounded-full border border-line px-3 py-1"><Text variant="caption" className="text-[12px] font-semibold text-ink">Open →</Text></View>
         </View>

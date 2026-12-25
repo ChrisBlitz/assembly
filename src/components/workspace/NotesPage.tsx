@@ -150,11 +150,11 @@ function Feedback({ projectId, mates }: { projectId: string; mates: User[] }) {
 function Connect({ project }: { project: Project }) {
   const has = useHasWebhook(project.id, true);
   const [url, setUrl] = useState(''); const [msg, setMsg] = useState<string | null>(null);
-  const run = async (value: string) => { setMsg(null); try { await setWebhook(project.id, value); setUrl(''); has.refetch(); setMsg(value ? 'Connected. New updates, finished milestones and new teammates will post there.' : 'Disconnected.'); } catch (e) { setMsg(friendlyMessage(e)); } };
+  const run = async (value: string) => { setMsg(null); try { await setWebhook(project.id, value); setUrl(''); has.refetch(); setMsg(value ? 'Connected. New updates, finished phases and new teammates will post there.' : 'Disconnected.'); } catch (e) { setMsg(friendlyMessage(e)); } };
   return (
     <Card pad={16} gap={8}>
       <Tx s={14} w={600}>Post team news to Slack or Discord</Tx>
-      <Tx s={13} tone="ink2">Paste a webhook address from your Slack or Discord channel. Assembly then posts three things there: a new project update, a finished milestone, and a new teammate. Nothing else, and never private messages. The address is kept secret: nobody, including you, can read it back here.</Tx>
+      <Tx s={13} tone="ink2">Paste a webhook address from your Slack or Discord channel. Assembly then posts three things there: a new project update, a finished phase, and a new teammate. Nothing else, and never private messages. The address is kept secret: nobody, including you, can read it back here.</Tx>
       <Tx s={13} w={600}>{has.data ? 'Connected' : 'Not connected'}</Tx>
       <TextInput value={url} onChangeText={setUrl} autoCapitalize="none" autoCorrect={false} placeholder="https://hooks.slack.com/services/… or https://discord.com/api/webhooks/…" placeholderTextColor={colors.faint} accessibilityLabel="Webhook address" style={field} />
       <View style={{ flexDirection: 'row', gap: 8 }}>

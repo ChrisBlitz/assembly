@@ -3,6 +3,7 @@ import { X } from 'lucide-react-native';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Animated, Easing, Modal, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { colors } from '@/theme';
+import { WEB_EXTRA } from '@/theme/webTokens';
 import { useDialogLabel } from '@/lib/dialogLabel';
 import { Text } from './Text';
 
@@ -43,9 +44,9 @@ export function DialogSheet({ visible, onClose, title, children }: { visible: bo
             transform: [{ translateY: t.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) }, { scale: t.interpolate({ inputRange: [0, 1], outputRange: [0.98, 1] }) }],
             shadowColor: '#000', shadowOpacity: 0.14, shadowRadius: 40, shadowOffset: { width: 0, height: 16 },
             // Plain styles: className isn't applied to React Native's Animated.View.
-            backgroundColor: colors.surface, borderRadius: 14, borderWidth: 1, borderColor: colors.line, overflow: 'hidden',
+            backgroundColor: WEB_EXTRA.sunken, borderRadius: 14, borderWidth: 1, borderColor: WEB_EXTRA.borderStrong, overflow: 'hidden',
           }}>
-          <View className="flex-row items-center justify-between gap-3 border-b border-line px-5 pb-4 pt-5">
+          <View className="flex-row items-center justify-between gap-3 border-b border-line px-5 pb-4 pt-5" style={{ backgroundColor: WEB_EXTRA.sunken }}>
             <Text variant="title" className="flex-1 text-[17px] font-semibold">{title}</Text>
             <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Close"
               style={(s) => ({ width: 32, height: 32, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: (s as { hovered?: boolean }).hovered ? colors.raised : 'transparent' })}>

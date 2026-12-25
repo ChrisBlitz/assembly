@@ -298,7 +298,7 @@ export default function ProjectDetail() {
               <>
                 {project.mvpIn || project.mvpOut || project.sprintEndsOn ? (
                   <View className="gap-3 rounded-[16px] border border-line bg-surface p-4">
-                    <View className="flex-row items-baseline justify-between"><Text variant="section" className="text-[17px]">The plan</Text>{!project.shippedAt && project.sprintEndsOn ? <Text variant="meta" className="text-[13px]">{project.sprintStartedAt ? `Sprint ends ${endLabel(project.sprintEndsOn)} · ${sprintStatus(project.sprintEndsOn)}` : `${plannedDays(project)}-day sprint · starts when the team is ready`}</Text> : null}</View>
+                    <View className="flex-row items-baseline justify-between"><Text variant="section" className="text-[17px]">The plan</Text>{!project.shippedAt && project.sprintEndsOn ? <Text variant="meta" className="text-[13px]">{project.sprintStartedAt ? `Phase ends ${endLabel(project.sprintEndsOn)} · ${sprintStatus(project.sprintEndsOn)}` : `${plannedDays(project)}-day phase · starts when the team is ready`}</Text> : null}</View>
                     {project.mvpIn ? <View className="gap-1"><Text variant="label">In V1</Text><Text variant="soft" className="text-[14.5px] leading-[21px]">{project.mvpIn}</Text></View> : null}
                     {project.mvpOut ? <View className="gap-1"><Text variant="label">Out of scope</Text><Text variant="soft" className="text-[14.5px] leading-[21px]">{project.mvpOut}</Text></View> : null}
                   </View>

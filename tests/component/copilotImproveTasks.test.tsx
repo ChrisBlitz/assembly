@@ -47,10 +47,10 @@ describe('Suggest tasks with Copilot (workspace)', () => {
     expect(mockCreate).toHaveBeenCalledWith('p1', { title: 'Build the upload screen', milestoneId: 'm1' });
     expect(onChanged).toHaveBeenCalled();
   });
-  test('a vague milestone shows Copilot’s question instead of tasks', async () => {
-    mockCall.mockResolvedValue({ ok: true, data: { tasks: [], question: 'What does "polish" cover for this milestone?' } });
+  test('a vague phase shows Copilot’s question instead of tasks', async () => {
+    mockCall.mockResolvedValue({ ok: true, data: { tasks: [], question: 'What does "polish" cover for this phase?' } });
     await render(<CopilotTasks projectId="p1" milestoneId="m1" onChanged={jest.fn()} />);
     await fireEvent.press(screen.getByLabelText('Suggest tasks with Copilot'));
-    await waitFor(() => expect(screen.getByText('What does "polish" cover for this milestone?')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('What does "polish" cover for this phase?')).toBeTruthy());
   });
 });

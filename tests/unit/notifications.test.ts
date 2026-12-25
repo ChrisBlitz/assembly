@@ -18,12 +18,12 @@ test('the new nudge and teammate notifications read well and link to the right s
 });
 test('sprint and Pulse Check notifications explain what to do and open the workspace', () => {
   const at = (t: string, o: Record<string, unknown> = {}) => describeNotification(n(t, o), ctx);
-  assert.match(at('sprint_started').title, /Rover sprint has started/); assert.equal(at('sprint_started').href, '/workspace/p1');
+  assert.match(at('sprint_started').title, /Rover phase has started/); assert.equal(at('sprint_started').href, '/workspace/p1');
   assert.match(at('pulse_due').title, /Weekly check-in is open on Rover/); assert.match(at('pulse_due').body!, /Sunday at 12:00 UTC/); assert.equal(at('pulse_due').href, '/workspace/p1');
   assert.match(at('pulse_missed').body!, /Two in a row.*re-open your role/); assert.match(at('pulse_flagged').title, /Ada Lovelace has gone quiet on Rover/); assert.match(at('pulse_flagged').body!, /re-open their role/);
   const q = at('contribution_disputed', { detail: 'Which commit?' }); assert.match(q.title, /asked about your work/); assert.match(q.body, /Which commit\?/);
   assert.match(at('contribution_acknowledged').body, /counts toward your badge/); assert.match(at('contribution_resolved', { detail: 'upheld' }).body, /reviewed it/);
-  assert.equal(at('sprint_ended', { detail: '2:ended' }).title, 'Sprint 2 of Rover has ended'); assert.match(at('sprint_ended', { detail: '2:reminder' }).title, /ended 2 days ago/); assert.match(at('sprint_ended', { detail: '2:ended' }).body, /start Sprint 3, or ship/);
+  assert.equal(at('sprint_ended', { detail: '2:ended' }).title, 'Phase 2 of Rover has ended'); assert.match(at('sprint_ended', { detail: '2:reminder' }).title, /ended 2 days ago/); assert.match(at('sprint_ended', { detail: '2:ended' }).body, /start Phase 3, or ship/);
   assert.match(at('mention', { detail: '@sam can you check?' }).title, /mentioned you/); assert.equal(at('mention').href, '/workspace/p1?tab=discussion');
   assert.match(at('task_comment', { detail: 'Build the API' }).title, /commented on “Build the API”/); assert.equal(at('update_reply').href, '/project/p1?tab=updates');
   const back = at('member_reinstated'); assert.match(back.title, /back on/); assert.match(back.body, /reinstated you/);

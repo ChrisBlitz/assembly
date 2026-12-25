@@ -40,8 +40,8 @@ test('weeks are shared out by weight; a very short roadmap lets milestones share
 });
 test('the founder\'s draft is checked before posting', () => {
   const ok = { key: 'a', title: 'Build', details: '', startWeek: 1, endWeek: 2, tasks: [] };
-  assert.equal(roadmapErrors([], 4), 'Add at least one milestone.');
-  assert.equal(roadmapErrors([{ ...ok, title: ' ' }], 4), 'Every milestone needs a title.');
+  assert.equal(roadmapErrors([], 4), 'Add at least one phase.');
+  assert.equal(roadmapErrors([{ ...ok, title: ' ' }], 4), 'Every phase needs a title.');
   assert.match(roadmapErrors([{ ...ok, endWeek: 6 }], 4)!, /fit inside the 4-week roadmap/);
   assert.equal(roadmapErrors([ok], 4), null);
 });

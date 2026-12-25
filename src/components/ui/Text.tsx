@@ -1,4 +1,4 @@
-import { StyleSheet, Text as RNText, type TextProps } from 'react-native';
+import { Platform, StyleSheet, Text as RNText, type TextProps } from 'react-native';
 import { textScale } from '@/lib/textScale';
 
 const variants = {
@@ -46,7 +46,10 @@ export function mergeText(base: string, extra: string): string {
  * otherwise Android falls back to the system font). `font-mono` switches to Geist Mono.
  */
 // The sans text is set in italic (the design's voice); the italic faces come from `src/lib/webFonts.ts`. Mono stays upright.
-const SANS = { bold: 'Geist_700Bold_Italic', semibold: 'Geist_600SemiBold_Italic', medium: 'Geist_500Medium_Italic', normal: 'Geist_400Regular_Italic' } as const;
+const SANS_SLANT = { bold: 'Geist_700Bold_Italic', semibold: 'Geist_600SemiBold_Italic', medium: 'Geist_500Medium_Italic', normal: 'Geist_400Regular_Italic' } as const;
+// On the website the text is upright (easier to read, and italics are kept for emphasis); the phone apps keep their italic voice.
+const SANS_UPRIGHT = { bold: 'Geist_700Bold', semibold: 'Geist_600SemiBold', medium: 'Geist_500Medium', normal: 'Geist_400Regular' } as const;
+const SANS = Platform.OS === 'web' ? SANS_UPRIGHT : SANS_SLANT;
 const MONO = { bold: 'GeistMono_500Medium', semibold: 'GeistMono_500Medium', medium: 'GeistMono_500Medium', normal: 'GeistMono_400Regular' } as const;
 export function fontFor(classes: string): string {
   const w = /\bfont-(extrabold|black|bold)\b/.test(classes) ? 'bold'

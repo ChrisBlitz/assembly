@@ -21,7 +21,7 @@ export function KindTag({ kind }: { kind: CheckinKind }) {
  * This week's check-in for the signed-in person. One clear state (checked in or not), when it closes,
  * and the three choices. What you wrote is in your history, not repeated here.
  */
-export function PulseCheckCard({ projectId, me, activity }: { projectId: string; me?: PulseMember; activity?: WeekActivity }) {
+export function PulseCheckCard({ projectId, me, activity, prominent = false }: { projectId: string; me?: PulseMember; activity?: WeekActivity; prominent?: boolean }) {
   const moved = activity ? activityCount(activity) : 0;
   const [kind, setKind] = useState<CheckinKind | null>(null);
   const done = !!me?.checkedInNow;
@@ -29,7 +29,7 @@ export function PulseCheckCard({ projectId, me, activity }: { projectId: string;
   const initial = done ? { summary: me?.lastSummary, url: me?.lastProofUrl, help: me?.lastHelp, evidenceType: me?.lastEvidenceType, myPart: me?.lastMyPart } : undefined;
   const locked = done && last === 'completed' && (me?.lastReviewStatus === 'acknowledged' || me?.lastReviewStatus === 'disputed');
   return (
-    <View className="gap-3.5 rounded-2xl border border-line bg-surface p-4">
+    <View className={`gap-3.5 rounded-2xl border bg-surface p-4 ${prominent && !done ? 'border-ink' : 'border-line'}`} style={prominent && !done ? { borderWidth: 2 } : undefined}>
       <View className="flex-row items-start justify-between gap-3">
         <View className="flex-1 gap-1">
           <Text variant="label">Weekly check-in</Text>

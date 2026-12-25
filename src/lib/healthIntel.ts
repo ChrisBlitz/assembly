@@ -47,15 +47,15 @@ export function projectHealthIntel(input: { project: Project; tasks: Task[]; pul
   const progressPct = tasks.length ? Math.round((doneT / tasks.length) * 100) : ms.length ? Math.round((msDone / ms.length) * 100) : 0;
 
   const risks: Risk[] = [];
-  if (blockers) risks.push({ key: 'blockers', label: `${blockers} open ${blockers === 1 ? 'blocker' : 'blockers'}`, severity: blockers >= 2 ? 'high' : 'medium', fix: 'Pair up on the blocked task this week, or move it out of the sprint.' });
+  if (blockers) risks.push({ key: 'blockers', label: `${blockers} open ${blockers === 1 ? 'blocker' : 'blockers'}`, severity: blockers >= 2 ? 'high' : 'medium', fix: 'Pair up on the blocked task this week, or move it out of the phase.' });
   if (overdue) risks.push({ key: 'overdue', label: `${overdue} overdue ${overdue === 1 ? 'task' : 'tasks'}`, severity: overdue >= 3 ? 'high' : 'medium', fix: 'Re-plan the overdue work: shrink it, re-assign it, or move the date honestly.' });
-  if (missed.length) risks.push({ key: 'milestones', label: `${missed.length} ${missed.length === 1 ? 'milestone' : 'milestones'} past the deadline`, severity: 'medium', fix: 'Decide whether to cut scope or move the milestone, and say so in an update.' });
+  if (missed.length) risks.push({ key: 'milestones', label: `${missed.length} ${missed.length === 1 ? 'phase' : 'phases'} past the deadline`, severity: 'medium', fix: 'Decide whether to cut scope or move the phase, and say so in an update.' });
   if (unreviewed >= 1) risks.push({ key: 'reviews', label: `${unreviewed} ${unreviewed === 1 ? 'contribution' : 'contributions'} waiting for review`, severity: unreviewed >= 3 ? 'medium' : 'low', fix: 'Ask a teammate to acknowledge or question them: unreviewed work doesn’t count toward badges.' });
   if (quiet.length) risks.push({ key: 'quiet', label: `${quiet.length} ${quiet.length === 1 ? 'person has' : 'people have'} gone quiet`, severity: 'high', fix: 'Reach out before re-opening the role: a short message often brings them back.' });
   else if (nudge) risks.push({ key: 'nudge', label: `${nudge} missed the last check-in`, severity: 'low', fix: 'A nudge in the team discussion is usually enough.' });
   if (project.sprintStartedAt && project.sprintEndsOn && !project.shippedAt) {
     const left = Math.ceil((new Date(`${project.sprintEndsOn}T23:59:59`).getTime() - now) / DAY);
-    if (left <= 3 && left >= 0 && progressPct < 60 && tasks.length) risks.push({ key: 'sprint', label: `Sprint ends in ${left} ${left === 1 ? 'day' : 'days'} with ${progressPct}% done`, severity: 'medium', fix: 'Pick the one outcome that matters and cut the rest from this sprint.' });
+    if (left <= 3 && left >= 0 && progressPct < 60 && tasks.length) risks.push({ key: 'sprint', label: `Phase ends in ${left} ${left === 1 ? 'day' : 'days'} with ${progressPct}% done`, severity: 'medium', fix: 'Pick the one outcome that matters and cut the rest from this phase.' });
   }
 
   const high = risks.filter((r) => r.severity === 'high').length;

@@ -118,7 +118,7 @@ describe('the creator\'s review', () => {
   test('shows the proof-of-work card, the Week 1 deliverable with the agreed hours, and how long they have to answer', async () => {
     asOwner(); store().applications = [app()]; route({ id: 'a1' });
     await renderWithQuery(<ApplicantDetails />);
-    expect(screen.getByText('Proof of work')).toBeTruthy(); expect(screen.getByText('2')).toBeTruthy(); expect(screen.getByText('Sprints completed')).toBeTruthy();
+    expect(screen.getByText('Proof of work')).toBeTruthy(); expect(screen.getByText('2')).toBeTruthy(); expect(screen.getByText('Phases completed')).toBeTruthy();
     expect(screen.getByText('67%')).toBeTruthy(); expect(screen.getByText('Completion rate')).toBeTruthy();   // 2 finished of 3 closed; the one still running is not counted
     expect(screen.getByText('bobchen')).toBeTruthy(); expect(screen.getByText('@bobdesigns')).toBeTruthy();
     expect(screen.getByText('Their first week')).toBeTruthy(); expect(screen.getByText('Ship the upload screen')).toBeTruthy(); expect(screen.getByText('6 h/week · meets the 6 h this role asks for')).toBeTruthy();

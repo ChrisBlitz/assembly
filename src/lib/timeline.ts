@@ -21,7 +21,7 @@ export function useTimeline(projectIds: string[], limit = 60) {
   });
 }
 
-/** One sentence per event: "Maya joined as Frontend", "Sprint 2 started", "Milestone done: Auth & profiles". */
+/** One sentence per event: "Maya joined as Frontend", "Phase 2 started", "Phase done: Auth & profiles". */
 export function describeEvent(e: Pick<TimelineEvent, 'kind' | 'detail'>, actorName?: string): string {
   const who = actorName ?? 'Someone';
   switch (e.kind) {
@@ -31,7 +31,7 @@ export function describeEvent(e: Pick<TimelineEvent, 'kind' | 'detail'>, actorNa
     case 'member_joined': return e.detail ? `${who} joined as ${e.detail}` : `${who} joined the team`;
     case 'sprint_started': return `${e.detail ?? 'A sprint'} started`;
     case 'sprint_completed': { const [n, ...rest] = (e.detail ?? '').split(': '); return rest.length ? `${n} completed: ${rest.join(': ')}` : `${e.detail || 'A sprint'} completed`; }
-    case 'milestone_done': return e.detail ? `Milestone done: ${e.detail}` : 'A milestone was completed';
+    case 'milestone_done': return e.detail ? `Phase done: ${e.detail}` : 'A phase was completed';
     case 'update_posted': return e.detail ? `${who} posted “${e.detail}”` : `${who} posted an update`;
     case 'shipped': return e.detail ? `Shipped: ${e.detail}` : 'Shipped 🚀';
   }

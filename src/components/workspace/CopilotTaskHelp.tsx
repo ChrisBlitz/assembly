@@ -46,7 +46,7 @@ export function CopilotTaskHelp({ projectId, taskId, milestoneId, isOwner, onCha
       {result ? (
         <AssistResultView result={result} copied={copied} onCopy={async (t) => setCopied(await copyText(t))}
           onAddTasks={isOwner ? async (titles) => { for (const title of titles) await createTask(projectId, { title, milestoneId: milestoneId ?? null }); await onChanged(); } : undefined}
-          addNote="Added to this task’s milestone." />
+          addNote="Added to this task’s phase." />
       ) : null}
       <View style={{ flexDirection: 'row' }}><Button label="Close" size="sm" variant="secondary" disabled={busy} onPress={() => { setOpen(false); setResult(null); setError(null); }} /></View>
     </View>

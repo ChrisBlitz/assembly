@@ -46,7 +46,7 @@ export function RoadmapSheet({ project, visible, onClose }: { project: Project; 
   return (
     <Sheet visible={visible} onClose={onClose} title="Edit roadmap">
       <View className="gap-5">
-        <Text variant="caption">Group milestones into phases, give them target dates, and say what has to finish first. All optional.</Text>
+        <Text variant="caption">Put phases into groups, give them target dates, and say what has to finish first. All optional.</Text>
         {project.milestones.map((m, i) => {
           const e = edits.find((x) => x.id === m.id);
           if (!e) return null;
@@ -55,7 +55,7 @@ export function RoadmapSheet({ project, visible, onClose }: { project: Project; 
             <View key={m.id} className="gap-3 rounded-2xl border border-line bg-raised p-4">
               <Text variant="strong" className="text-[15px]">{i + 1}. {m.title}</Text>
               <View className="gap-1.5">
-                <Text variant="caption" className="text-[12px]">Phase</Text>
+                <Text variant="caption" className="text-[12px]">Group</Text>
                 <View className="flex-row flex-wrap gap-2">
                   <Chip size="sm" tone="brand" label="None" active={!e.phase} onPress={() => { select(); set(m.id, { phase: '' }); }} />
                   {phases.map((p) => <Chip key={p} size="sm" tone="brand" label={p} active={e.phase === p} onPress={() => { select(); set(m.id, { phase: p }); }} />)}

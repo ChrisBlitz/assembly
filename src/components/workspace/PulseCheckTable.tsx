@@ -73,7 +73,7 @@ export function PulseCheckTable({ projectId, rows, users, meId, isOwner, started
           <Text variant="strong" className="text-[13px] text-ink">{syncing ? 'Syncing GitHub…' : 'Sync PRs and commits from GitHub'}</Text>
         </PressableScale>
       ) : null}
-      {!started ? <Text variant="caption">Weekly check-ins begin once the sprint starts. Every Sunday at 12:00 UTC each person shares a link to what they did.</Text> : null}
+      {!started ? <Text variant="caption">Weekly check-ins begin once the phase starts. Every Sunday at 12:00 UTC each person shares a link to what they did.</Text> : null}
       <View className="rounded-[16px] border border-line bg-surface px-4">
         {rows.length === 0 ? <Text variant="meta" className="py-4 text-[13.5px]">No one to show yet.</Text> : null}
         {rows.map((m, i) => {
