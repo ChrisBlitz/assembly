@@ -33,8 +33,8 @@ export function SprintHeader({ project, viewN, numbers, plan, tasks, isOwner, ch
   ];
   const pill = PILL[status];
   return (
-    <View accessibilityLabel="Sprint" style={{ borderWidth: 1, borderColor: colors.line, borderRadius: 14, backgroundColor: colors.surface, paddingVertical: 14, paddingHorizontal: 16, gap: 10 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
+    <View accessibilityLabel="Sprint" style={{ borderWidth: 1, borderColor: colors.line, borderRadius: 18, backgroundColor: colors.surface, paddingVertical: 18, paddingHorizontal: 22, gap: 12, boxShadow: '0 1px 2px rgba(23,23,26,0.04), 0 12px 28px -18px rgba(23,23,26,0.18)' } as never}>
+      {numbers.length > 1 ? <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
         {numbers.length > 1 ? <View accessibilityRole={'tablist' as never} style={{ flexDirection: 'row', gap: 4, flexWrap: 'wrap', alignItems: 'center' }}>
           <Tx s={12.5} tone="ink3">Phase</Tx>
           {numbers.map((k) => (
@@ -44,7 +44,18 @@ export function SprintHeader({ project, viewN, numbers, plan, tasks, isOwner, ch
             </Pressable>
           ))}
         </View> : <View />}
-        {isOwner ? (
+      </View> : null}
+
+      <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' }}>
+      <View style={{ gap: 3, flexShrink: 1 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+          <Tx serif s={26} lh={1.1} style={{ letterSpacing: -0.4 }}>{label(viewN)}{plan?.name ? ` — ${plan.name}` : ''}</Tx>
+          <View style={{ backgroundColor: pill.bg, borderRadius: 999, paddingHorizontal: 11, paddingVertical: 3 }}><Tx s={12} w={500} style={{ color: pill.fg }}>{status}</Tx></View>
+          {dates ? <Tx s={13} tone="ink3">{dates}</Tx> : status === 'Draft' ? <Tx s={13} tone="ink3">Not released: the team can’t see it yet</Tx> : null}
+        </View>
+        {plan?.objective ? <Tx s={13.5} tone="ink2">{plan.objective}</Tx> : isOwner && status !== 'Completed' ? <Tx s={13} tone="ink3">No objective yet. Add one in Plan.</Tx> : null}
+      </View>
+      {isOwner ? (
           <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
             <Btn size="sm" onPress={onPlan}>{viewN > cur || !released ? 'Edit phase' : 'Plan phases'}</Btn>
             {viewingCurrent && status === 'Active' ? <Btn size="sm" kind="primary" onPress={onComplete}>Complete phase</Btn> : null}
@@ -54,18 +65,9 @@ export function SprintHeader({ project, viewN, numbers, plan, tasks, isOwner, ch
         ) : null}
       </View>
 
-      <View style={{ gap: 3 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-          <Tx s={18} w={600}>{label(viewN)}{plan?.name ? ` — ${plan.name}` : ''}</Tx>
-          <View style={{ backgroundColor: pill.bg, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 2 }}><Tx s={12} w={500} style={{ color: pill.fg }}>{status}</Tx></View>
-          {dates ? <Tx s={13} tone="ink3">{dates}</Tx> : status === 'Draft' ? <Tx s={13} tone="ink3">Not released: the team can’t see it yet</Tx> : null}
-        </View>
-        {plan?.objective ? <Tx s={13.5} tone="ink2">{plan.objective}</Tx> : isOwner && status !== 'Completed' ? <Tx s={13} tone="ink3">No objective yet. Add one in Plan.</Tx> : null}
-      </View>
-
       {g.total ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <View accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: g.pct }} style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: WEB_EXTRA.sunken, overflow: 'hidden' }}><View style={{ width: `${g.pct}%`, height: 6, backgroundColor: colors.live }} /></View>
+          <View accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: g.pct }} style={{ flex: 1, height: 8, borderRadius: 4, backgroundColor: WEB_EXTRA.sunken, overflow: 'hidden' }}><View style={{ width: `${g.pct}%`, height: 8, borderRadius: 4, backgroundColor: colors.live }} /></View>
           <Tx s={12.5} tone="ink2">{g.done} of {g.total} approved</Tx>
         </View>
       ) : null}

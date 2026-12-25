@@ -108,3 +108,6 @@ export function layoutSprints(milestones: { title: string; details?: string | nu
 
 /** The proof a task needs before it can be reviewed: a page on GitHub, GitLab or Bitbucket (a pull request, a commit or the repository). */
 export const isGitLink = (url: string): boolean => /^https:\/\/(www\.)?(github\.com|gitlab\.com|bitbucket\.org)\/[^\s/]+\/\S+$/i.test(url.trim());
+
+/** One colour per board stage, used by the columns, the teammate cards and their dots, so a stage looks the same everywhere. */
+export const STAGE_COLOR: Record<TaskStatus, string> = { todo: '#A9B7CE', doing: '#F2B64A', review: '#EE8F3B', done: '#4FAF7C' };

@@ -43,7 +43,7 @@ export function BoardCheckin({ project, meId }: { project: Project; meId: string
   const sheet = <CheckinSheet projectId={project.id} kind={kind ?? 'completed'} visible={kind !== null} onClose={() => setKind(null)} initial={initial && kind === last ? initial : undefined} roleTitle={mine?.roleTitle} activity={activity} />;
   if (done) {
     return (
-      <View accessibilityLabel="Weekly check-in" style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap', borderWidth: 1, borderColor: colors.line, borderRadius: 12, backgroundColor: colors.surface, paddingVertical: 10, paddingHorizontal: 14 }}>
+      <View accessibilityLabel="Weekly check-in" style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap', borderWidth: 1, borderColor: colors.line, borderRadius: 14, backgroundColor: colors.surface, paddingVertical: 12, paddingHorizontal: 18 }}>
         <Check size={15} color={colors.live} /><Tx s={13.5} w={600}>You’re checked in this week</Tx>
         {last ? <Tx s={13} tone="ink3">{CHECKIN_KINDS[last].label}</Tx> : null}
         <Pressable accessibilityRole="button" onPress={() => setKind(last ?? 'completed')} style={{ marginLeft: 'auto' }}><Tx s={13} tone="ink2">Change it</Tx></Pressable>
@@ -52,7 +52,7 @@ export function BoardCheckin({ project, meId }: { project: Project; meId: string
     );
   }
   return (
-    <View accessibilityLabel="Weekly check-in" style={{ flexDirection: 'row', alignItems: 'center', gap: 14, flexWrap: 'wrap', borderRadius: 14, backgroundColor: colors.ink, paddingVertical: 14, paddingHorizontal: 18 }}>
+    <View accessibilityLabel="Weekly check-in" style={{ flexDirection: 'row', alignItems: 'center', gap: 14, flexWrap: 'wrap', borderRadius: 16, backgroundColor: colors.ink, paddingVertical: 16, paddingHorizontal: 22, boxShadow: '0 14px 30px -18px rgba(23,23,26,0.55)' } as never}>
       <View style={{ flex: 1, minWidth: 220, gap: 2 }}>
         <Text variant="strong" style={{ color: colors.onInk }} className="text-[15px]">Weekly check-in</Text>
         <Text variant="caption" style={{ color: colors.onInk, opacity: 0.75 }} className="text-[12.5px]">{cycleCloses()}</Text>

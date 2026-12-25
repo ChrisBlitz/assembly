@@ -4,7 +4,7 @@ import { Pressable, View } from 'react-native';
 import { Avatar } from '@/components/ui/Avatar';
 import { Draggable, DropRow } from '@/components/workspace/dnd';
 import { Tx, Meta } from '@/components/web/ui';
-import { TASK_STATUS } from '@/lib/roadmapPlan';
+import { STAGE_COLOR } from '@/lib/sprintBoard';
 import { colors } from '@/theme';
 import { WEB_EXTRA } from '@/theme/webTokens';
 import type { Task, TaskStatus, User } from '@/types';
@@ -34,9 +34,8 @@ export function WorkloadView({ people: all, tasks, meId, isOwner, dragId, setDra
           const mine = p.id === '__none' ? unassigned : tasks.filter((t) => t.assigneeId === p.id);
           const done = mine.filter((t) => t.status === 'done').length; const open = mine.length - done;
           const blocked = mine.filter((t) => t.blocked && t.status !== 'done').length; const review = mine.filter((t) => t.status === 'review').length;
-          const pct = mine.length ? Math.round((done / mine.length) * 100) : 0;
           return (
-            <DropRow key={p.id} active={isOwner && !!dragId} onDropTask={() => onDropOn(p.id)} style={{ flexGrow: 1, flexBasis: 300, minWidth: 280, maxWidth: 520, borderWidth: 1, borderColor: p.id === '__none' ? WEB_EXTRA.borderStrong : colors.line, borderStyle: p.id === '__none' ? 'dashed' : 'solid', borderRadius: 14, backgroundColor: colors.surface, padding: 14 }}>
+            <DropRow key={p.id} active={isOwner && !!dragId} onDropTask={() => onDropOn(p.id)} style={{ flexGrow: 1, flexBasis: 300, minWidth: 280, maxWidth: 520, borderWidth: 1, borderColor: p.id === '__none' ? WEB_EXTRA.borderStrong : colors.line, borderStyle: p.id === '__none' ? 'dashed' : 'solid', borderRadius: 18, backgroundColor: colors.surface, padding: 16, boxShadow: '0 1px 2px rgba(23,23,26,0.04), 0 12px 28px -18px rgba(23,23,26,0.18)' } as never}>
               <View accessibilityLabel={`${p.user ? p.user.name : 'Unassigned'}, ${mine.length} tasks`} style={{ gap: 10 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                   {p.user ? <Avatar user={p.user} size={32} /> : <View style={{ width: 32, height: 32, borderRadius: 16, borderWidth: 1, borderStyle: 'dashed', borderColor: WEB_EXTRA.borderStrong }} />}
@@ -49,7 +48,7 @@ export function WorkloadView({ people: all, tasks, meId, isOwner, dragId, setDra
                 {mine.length ? (
                   <View style={{ gap: 6 }}>
                     <View style={{ flexDirection: 'row', height: 6, borderRadius: 3, overflow: 'hidden', backgroundColor: WEB_EXTRA.sunken }}>
-                      {ORDER.slice().reverse().map((k) => { const n = mine.filter((t) => t.status === k).length; return n ? <View key={k} style={{ flex: n, backgroundColor: TASK_STATUS[k].color }} /> : null; })}
+                      {ORDER.slice().reverse().map((k) => { const n = mine.filter((t) => t.status === k).length; return n ? <View key={k} style={{ flex: n, backgroundColor: STAGE_COLOR[k] }} /> : null; })}
                     </View>
                     <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
                       <Meta>{done} of {mine.length} approved</Meta>
@@ -67,7 +66,7 @@ export function WorkloadView({ people: all, tasks, meId, isOwner, dragId, setDra
                       {list.map((t) => (
                         <Draggable key={t.id} id={t.id} enabled={isOwner && t.status !== 'done'} onStart={setDragId} onEnd={() => setDragId(null)}>
                           <Pressable accessibilityRole="button" accessibilityLabel={`Task ${t.title}`} onPress={() => onOpen(t)} style={({ hovered }: { hovered?: boolean }) => ({ paddingVertical: 6, paddingHorizontal: 8, borderRadius: 8, backgroundColor: hovered ? WEB_EXTRA.sunken : 'transparent', flexDirection: 'row', alignItems: 'center', gap: 8 } as never)}>
-                            <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: t.blocked && t.status !== 'done' ? colors.danger : TASK_STATUS[t.status].color }} />
+                            <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: t.blocked && t.status !== 'done' ? colors.danger : STAGE_COLOR[t.status] }} />
                             <Tx s={12.5} tone={t.status === 'done' ? 'ink3' : 'ink'} style={{ flex: 1 }} numberOfLines={1}>{t.title}</Tx>
                           </Pressable>
                         </Draggable>

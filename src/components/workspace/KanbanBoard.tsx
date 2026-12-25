@@ -5,29 +5,30 @@ import { Text } from '@/components/ui/Text';
 import { ReviewDialog, StartDialog, SubmitDialog } from '@/components/workspace/BoardDialogs';
 import { Draggable, DropRow } from '@/components/workspace/dnd';
 import { timeAgo } from '@/lib/format';
-import { COLUMNS, decideMove, type SprintState } from '@/lib/sprintBoard';
+import { COLUMNS, STAGE_COLOR, decideMove, type SprintState } from '@/lib/sprintBoard';
 import { toast } from '@/lib/toast';
 import { colors } from '@/theme';
 import { WEB_EXTRA } from '@/theme/webTokens';
 import type { Task, TaskStatus, User } from '@/types';
 
-const DOT: Record<TaskStatus, string> = { todo: WEB_EXTRA.dotIdea, doing: WEB_EXTRA.dotBuilding, review: colors.ink, done: WEB_EXTRA.dotShipped };
-const PRIORITY: Record<string, string | null> = { high: WEB_EXTRA.dotBlocked, normal: null, low: null };
+const DOT = STAGE_COLOR;
 
 /** One small card: priority, title, one line of detail, who has it and when it is due. Everything else lives in the task panel. */
 export function Card({ t, assignee, me, dragging, hovered, focused }: { t: Task; assignee?: User; me: string; dragging: boolean; hovered?: boolean; focused?: boolean }) {
   const blocked = t.blocked && t.status !== 'done';
   const late = !!t.dueOn && t.status !== 'done' && t.dueOn.slice(0, 10) < new Date().toISOString().slice(0, 10);
   return (
-    <View style={{ backgroundColor: colors.surface, borderWidth: 1, borderColor: focused ? colors.ink : blocked ? WEB_EXTRA.dotBlocked : hovered ? WEB_EXTRA.borderStrong : colors.line, borderRadius: 10, paddingVertical: 9, paddingHorizontal: 11, gap: 5, opacity: dragging ? 0.35 : 1,
-      shadowColor: '#000', shadowOpacity: hovered ? 0.09 : 0.04, shadowRadius: hovered ? 6 : 3, shadowOffset: { width: 0, height: hovered ? 2 : 1 } }}>
-      {t.priority === 'high' ? <View style={{ alignSelf: 'flex-start', backgroundColor: WEB_EXTRA.dangerSoft, borderRadius: 999, paddingHorizontal: 7, paddingVertical: 1 }}><Text variant="caption" className="text-[11px]" style={{ color: colors.danger }}>High priority</Text></View> : null}
-      <Text variant="strong" className={`text-[12.5px] leading-[17px] ${t.status === 'done' ? 'text-faint' : ''}`} numberOfLines={2}>{t.title}</Text>
+    <View style={{ backgroundColor: colors.surface, borderWidth: 1, borderColor: focused ? colors.ink : hovered ? WEB_EXTRA.borderStrong : colors.line, borderRadius: 12, paddingVertical: 11, paddingLeft: blocked ? 15 : 13, paddingRight: 13, gap: 7, opacity: dragging ? 0.35 : 1, overflow: 'hidden',
+      boxShadow: hovered ? '0 1px 2px rgba(23,23,26,0.06), 0 10px 22px -10px rgba(23,23,26,0.22)' : '0 1px 2px rgba(23,23,26,0.05), 0 4px 10px -6px rgba(23,23,26,0.10)',
+      transform: [{ translateY: hovered && !dragging ? -1 : 0 }], transition: 'box-shadow 150ms ease, transform 150ms ease, border-color 150ms ease' } as never}>
+      {blocked ? <View style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 3, backgroundColor: WEB_EXTRA.dotBlocked }} /> : null}
+      {t.priority === 'high' ? <View style={{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: WEB_EXTRA.dangerSoft, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 }}><View style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: colors.danger }} /><Text variant="caption" className="text-[11px]" style={{ color: colors.danger }}>High priority</Text></View> : null}
+      <Text variant="strong" className={`text-[13px] leading-[18px] ${t.status === 'done' ? 'text-faint' : ''}`} style={{ letterSpacing: -0.1 }} numberOfLines={2}>{t.title}</Text>
       {t.description ? <Text variant="caption" className="text-[12px] leading-[16px]" numberOfLines={2}>{t.description}</Text> : null}
       {t.status === 'review' && t.submittedSummary ? <Text variant="caption" className="text-[12px] leading-[16px]" numberOfLines={2}>Submitted: {t.submittedSummary}</Text> : null}
       {assignee || blocked || late || (t.dueOn && t.status !== 'done') || (t.status === 'review' && t.submittedAt) || (t.status === 'done' && t.approvedAt) ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 1 }}>
-          {assignee ? <Avatar user={assignee} size={18} /> : null}
+          {assignee ? <Avatar user={assignee} size={20} /> : null}
           <Text variant="caption" className="flex-1 text-[11.5px]" numberOfLines={1}>{assignee ? (assignee.id === me ? 'You' : assignee.name.split(' ')[0]) : ''}</Text>
           {blocked ? <Text variant="caption" className="text-[11px]" style={{ color: WEB_EXTRA.dotBlocked }}>Blocked</Text>
             : t.dueOn && t.status !== 'done' ? <Text variant="caption" className="text-[11px]" style={late ? { color: colors.danger } : undefined}>{late ? 'Overdue · ' : 'Due '}{new Date(`${t.dueOn.slice(0, 10)}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</Text>
@@ -65,11 +66,11 @@ export function KanbanBoard({ tasks, users, meId, isOwner, state, onOpen, onChan
     const list = tasks.filter((t) => t.status === c.key);
     const ok = !dragged || decideMove(dragged, c.key, me, state).ok || dragged.status === c.key;
     return (
-      <DropRow key={c.key} active={!!dragId} ok={ok} onDropTask={() => dropOn(c.key)} style={{ flex: narrow ? undefined : 1, minWidth: narrow ? undefined : 200, borderRadius: 14, backgroundColor: WEB_EXTRA.sunken, padding: 10 }}>
+      <DropRow key={c.key} active={!!dragId} ok={ok} onDropTask={() => dropOn(c.key)} style={{ flex: narrow ? undefined : 1, minWidth: narrow ? undefined : 200, borderRadius: 16, backgroundColor: WEB_EXTRA.sunken, borderWidth: 1, borderColor: `${colors.line}`, padding: 10 }}>
         <View accessibilityRole={'region' as never} accessibilityLabel={`${c.label}, ${list.length}`} style={{ gap: 8 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 2 }}>
-            <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: DOT[c.key] }} />
-            <Text variant="strong" className="flex-1 text-[13px]">{c.label}</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 4, paddingBottom: 2 }}>
+            <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: DOT[c.key], boxShadow: `0 0 0 3px ${DOT[c.key]}22` } as never} />
+            <Text variant="strong" className="flex-1 text-[12.5px]" style={{ letterSpacing: 0.3, textTransform: 'uppercase' }}>{c.label}</Text>
             <View style={{ backgroundColor: colors.surface, borderRadius: 999, paddingHorizontal: 7, minWidth: 22, alignItems: 'center' }}><Text variant="caption" className="font-mono text-[11.5px]">{list.length}</Text></View>
           </View>
           <ScrollView style={{ maxHeight: narrow ? undefined : 520 }} contentContainerStyle={{ gap: 8, paddingBottom: 2 }} showsVerticalScrollIndicator={false}>
@@ -80,7 +81,7 @@ export function KanbanBoard({ tasks, users, meId, isOwner, state, onOpen, onChan
                 </Pressable>
               </Draggable>
             ))}
-            {list.length === 0 ? <Text variant="caption" className="px-1 py-3 text-[12.5px]" style={{ color: colors.faint }}>{c.empty}</Text> : null}
+            {list.length === 0 ? <View style={{ borderWidth: 1, borderStyle: 'dashed', borderColor: WEB_EXTRA.borderStrong, borderRadius: 12, paddingVertical: 18, paddingHorizontal: 12, alignItems: 'center' }}><Text variant="caption" className="text-center text-[12.5px]" style={{ color: colors.faint }}>{c.empty}</Text></View> : null}
           </ScrollView>
         </View>
       </DropRow>
