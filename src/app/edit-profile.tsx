@@ -67,7 +67,7 @@ export default function EditProfile() {
   const head = usePage('reading');
   usePageTitle('Settings');
   const { roomy } = useShell();
-  const body = { width: '100%', maxWidth: 1172, paddingHorizontal: 40, alignSelf: 'flex-start' } as const; // left-aligned at the page margin, as in the design
+  const body = { width: '100%', maxWidth: 1560, paddingHorizontal: 40, alignSelf: 'flex-start' } as const; // left-aligned at the page margin, as in the design
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
   const sections = useRef<Record<string, number>>({});
   const me = useStore((s) => s.me);
@@ -245,7 +245,7 @@ export default function EditProfile() {
         </View>
       ) : null}
       <SectionCtx.Provider value={(name, y) => { sections.current[name] = y; }}>
-      <ScrollView ref={scroller} style={{ flex: 1 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={[{ padding: 20, gap: 22, paddingBottom: 40 }, roomy ? { paddingHorizontal: 0, maxWidth: 820 } : head]}>
+      <ScrollView ref={scroller} style={{ flex: 1 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={[{ padding: 20, gap: 22, paddingBottom: 40 }, roomy ? { paddingHorizontal: 0, maxWidth: 1240 } : head]}>
         {isAdmin ? (
           <PressableScale to={0.99} haptic={false} onPress={() => router.push('/admin' as never)} accessibilityLabel="Open admin: reports and error log">
             <View className="flex-row items-center justify-between rounded-xl border border-line bg-surface px-4 py-3">
@@ -433,7 +433,7 @@ export default function EditProfile() {
       </View>
 
       <View style={roomy ? { borderTopWidth: 1, borderTopColor: colors.line } : undefined}>
-      <View style={[{ paddingBottom: Math.max(insets.bottom, 16) }, roomy ? [{ justifyContent: 'flex-end', paddingHorizontal: 0 }, body] : null]} className={`flex-row gap-3 px-5 pt-3 ${roomy ? '' : 'border-t border-line'}`}>
+      <View style={[{ paddingBottom: Math.max(insets.bottom, 16) }, roomy ? [{ justifyContent: 'flex-start', paddingHorizontal: 0 }, body, { paddingLeft: 40 + 232 }] : null]} className={`flex-row gap-3 px-5 pt-3 ${roomy ? '' : 'border-t border-line'}`}>
         <View className={roomy ? '' : 'w-[110px]'}><Button label="Cancel" variant="secondary" full={!roomy} onPress={cancel} /></View>
         <View className={roomy ? '' : 'flex-1'}><Button label={busy ? 'Saving…' : 'Save changes'} full={!roomy} disabled={busy || !dirty} onPress={save} /></View>
       </View>
